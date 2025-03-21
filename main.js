@@ -1,18 +1,23 @@
-const { app, BrowserWindow, ipcMain } = require("electron");
-const { SerialPort } = require("serialport");
-const path = require("path");
+import { app, BrowserWindow } from "electron";
+import path from "path";
+import { fileURLToPath } from "url";
+import { registerIpcHandlers } from "./src/services/ipcHandlers.js";
 
-let activePort = null;
 let win;
+
+// Dapatkan __dirname untuk ES Module
+const __filename = fileURLToPath(import.meta.url); // Mendapatkan file saat ini
+const __dirname = path.dirname(__filename); // Dapatkan direktori dari file saat ini
 
 function createWindow() {
     win = new BrowserWindow({
-        width: 800,
-        height: 600,
+        width: 1400,
+        height: 960,
+        resizable: false,
         webPreferences: {
-            nodeIntegration: false,
-            contextIsolation: true,
             preload: path.join(__dirname, "preload.js"),
+            contextIsolation: true,
+            nodeIntegration: false,
         },
     });
 
@@ -27,45 +32,8 @@ function createWindow() {
         });
     }
 
-    // IPC handlers for serial port (unchanged)
-    ipcMain.handle("list-ports", async () => {
-        try {
-            const ports = await SerialPort.list();
-            return ports;
-        } catch (err) {
-            console.error("Error reading ports:", err);
-            return [];
-        }
-    });
-
-    ipcMain.handle("connect-port", async (event, portPath) => {
-        if (activePort) {
-            return { success: false, message: "Already connected to a port" };
-        }
-        try {
-            activePort = new SerialPort({ path: portPath, baudRate: 9600 });
-            activePort.on("open", () => console.log(`Connected to ${portPath}`));
-            activePort.on("error", (err) => console.error("Port error:", err));
-            return { success: true, message: "Connected" };
-        } catch (err) {
-            console.error("Connection failed:", err);
-            return { success: false, message: "Connection failed" };
-        }
-    });
-
-    ipcMain.handle("disconnect-port", async () => {
-        if (!activePort) {
-            return { success: false, message: "Not connected" };
-        }
-        try {
-            activePort.close();
-            activePort = null;
-            return { success: true, message: "Disconnected" };
-        } catch (err) {
-            console.error("Disconnect failed:", err);
-            return { success: false, message: "Disconnect failed" };
-        }
-    });
+    // Daftarkan IPC handlers
+    registerIpcHandlers();
 }
 
 app.whenReady().then(() => {
