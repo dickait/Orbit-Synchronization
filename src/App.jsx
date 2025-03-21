@@ -44,11 +44,13 @@ function App() {
     const [preparedPass, setPreparedPass] = useState(false);
     const [epochTLEDate, setEpochTLEDate] = useState("");
 
+    const [satellites, setSatellites] = useState([]);
+    const [tleSources, setTLESources] = useState([]);
+    const [selectedTLESource, setSelectedTLESource] = useState("");
+    const [sourceTLEType, setSourceTLEType] = useState("link");
+    const [newTLESource, setNewTLESource] = useState({ name: "", link: "" });
     const [selectedSatellite, setSelectedSatellite] = useState("LAPAN-TUBSAT");
-    const [satellites, setSatellites] = useState([]); // Satellite list from TLE
-    const [tleSources, setTLESources] = useState([]); // Array of { name, link }
-    const [selectedTLESource, setSelectedTLESource] = useState(""); // Selected source name
-    const [notification, setNotification] = useState(null); // For notifications
+    const [notification, setNotification] = useState(null);
 
     // useRef untuk menyimpan data tanpa menyebabkan re-render
     const satellitePositionRef = useRef(null);
@@ -73,69 +75,55 @@ function App() {
             setTLESources(sourceList || []);
             if (sourceList?.length > 0 && !selectedTLESource) {
                 setSelectedTLESource(sourceList[0].name);
+                loadSatellitesFromSource(sourceList[0].name);
             }
         } catch (err) {
             console.error("Error loading TLE sources:", err);
         }
     };
 
-    const loadSatellitesFromSource = async (sourceName) => {
-        try {
-            const source = tleSources.find((s) => s.name === sourceName);
-            if (!source) {
-                alert("Selected source not found!");
-                return;
-            }
-
-            const tleData = await window.electronAPI.fetchAndSaveTLE(source.link);
-            if (tleData.error) {
-                alert(tleData.error);
-                return;
-            }
-
-            const satelliteList = await window.electronAPI.parseTLE(tleData.content);
-            if (!satelliteList || satelliteList.length === 0) {
-                alert("No valid satellites found in the TLE data!");
-                return;
-            }
-
-            setSatellites(satelliteList.map((sat) => sat.name));
-            if (satelliteList.length > 0 && !selectedSatellite) {
-                setSelectedSatellite(satelliteList[0].name);
-            }
-
-            setNotification(`TLE updated successfully from ${sourceName}`);
-            setTimeout(() => setNotification(null), 3000);
-        } catch (err) {
-            console.error("Error updating TLE:", err);
-            alert("Failed to update TLE. Please check the source URL and try again.");
-        }
-    };
-
-    const handleSaveTLESource = async (newTLESource) => {
+    const handleSaveTLESource = async () => {
         if (!newTLESource.name || !newTLESource.link) {
             alert("Source Name and Link must be filled!");
             return;
         }
+
         try {
-            const result = await window.electronAPI.addTLESource(newTLESource);
+            const result = await window.electronAPI.saveTLESource(
+                newTLESource.name,
+                newTLESource.link
+            );
             if (result.error) {
                 alert(result.error);
                 return;
             }
-            const tleData = await window.electronAPI.fetchAndSaveTLE(newTLESource.link);
-            if (tleData.error) {
-                alert(tleData.error);
-                return;
-            }
-            loadTLESources();
-            setNotification("TLE Source has been saved and TLE.txt updated");
+            setNewTLESource({ name: "", link: "" });
+            await loadTLESources();
+            setNotification(`TLE Source "${newTLESource.name}" saved successfully`);
             setTimeout(() => setNotification(null), 3000);
-            const satelliteList = await window.electronAPI.parseTLE(tleData.content);
-            setSatellites(satelliteList.map((sat) => sat.name));
+            loadSatellitesFromSource(newTLESource.name);
         } catch (err) {
             console.error("Error saving TLE source:", err);
             alert("Failed to save TLE source. Please try again.");
+        }
+    };
+
+    const loadSatellitesFromSource = async (sourceName) => {
+        try {
+            const satelliteList = await window.electronAPI.readTLEFromSource(sourceName);
+            if (satelliteList.error) {
+                alert(satelliteList.error);
+                return;
+            }
+            setSatellites(satelliteList.map((sat) => sat.name));
+            if (satelliteList.length > 0 && !selectedSatellite) {
+                setSelectedSatellite(satelliteList[0].name);
+            }
+            setNotification(`Satellites loaded from ${sourceName}`);
+            setTimeout(() => setNotification(null), 3000);
+        } catch (err) {
+            console.error("Error loading satellites from source:", err);
+            alert("Failed to load satellites. Please check the source and try again.");
         }
     };
 
@@ -248,6 +236,7 @@ function App() {
     // Gunakan useEffect untuk memanggil fetchSerialPorts saat mount
     useEffect(() => {
         fetchSerialPorts(); // Panggil hanya sekali saat mount
+        loadTLESources();
     }, []);
 
     useEffect(() => {
@@ -645,7 +634,6 @@ function App() {
             {/* <BottomNav /> */}
             {/* Navbar Fixed di Bawah */}
             <NavBar
-                satellitePosition={satellitePositionRef.current}
                 currentAzimuth={currentAzimuth}
                 currentElevation={currentElevation}
                 trackingMode={trackingMode}
@@ -657,7 +645,8 @@ function App() {
                 preparedAzimuth={preparedAzimuth}
                 preparedElevation={preparedElevation}
                 isInRange={isInRange}
-                commandSent={trackingMode === "manual" ? commandSent : null}
+                commandSent={commandSent}
+                satellitePosition={satellitePositionRef.current}
                 nextPass={nextPass}
                 timeToAOS={timeToAOS}
                 timeToLOS={timeToLOS}
@@ -665,6 +654,16 @@ function App() {
                 setSelectedObserver={setSelectedObserver}
                 selectedSatellite={selectedSatellite}
                 setSelectedSatellite={setSelectedSatellite}
+                sourceTLEType={sourceTLEType}
+                setSourceTLEType={setSourceTLEType}
+                newTLESource={newTLESource}
+                setNewTLESource={setNewTLESource}
+                tleSources={tleSources}
+                selectedTLESource={selectedTLESource}
+                setSelectedTLESource={setSelectedTLESource}
+                satellites={satellites}
+                handleSaveTLESource={handleSaveTLESource}
+                loadSatellitesFromSource={loadSatellitesFromSource}
             />
         </div>
     );

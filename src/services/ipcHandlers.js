@@ -21,8 +21,7 @@ import {
     updateObserver,
     deleteObserver,
 } from "./observerService.js";
-import { fetchTLEFromURL, parseTLEToList } from "../services/tleService.js";
-import fs from "fs";
+import { getTLESources, saveTLESource, readTLEFromSource } from "./tleService.js";
 import path from "path";
 
 // Dynamically resolve ROOT directory
@@ -140,37 +139,26 @@ export const registerIpcHandlers = () => {
         return await sendCommand("C2");
     });
 
-    // TLE Source Management
-    let tleSources = []; // In-memory storage (replace with persistent storage if needed)
+    // Inside registerIpcHandlers function (add these handlers)
     ipcMain.handle("getTLESources", async () => {
-        return tleSources;
+        return await getTLESources();
     });
 
-    ipcMain.handle("addTLESource", async (event, source) => {
-        if (tleSources.some((s) => s.name === source.name)) {
-            return { error: "Source name already exists" };
-        }
-        tleSources.push(source);
-        return { success: true };
-    });
-
-    ipcMain.handle("fetchAndSaveTLE", async (event, url) => {
+    ipcMain.handle("saveTLESource", async (event, sourceName, url) => {
         try {
-            const tleText = await fetchTLEFromURL(url);
-            const filePath = path.join(rootDir, "TLE.txt");
-            fs.writeFileSync(filePath, tleText, "utf8");
-            return { success: true, content: tleText };
+            const result = await saveTLESource(sourceName, url);
+            return result;
         } catch (err) {
-            return { error: `Failed to fetch or save TLE: ${err.message}` };
+            return { error: err.message };
         }
     });
 
-    ipcMain.handle("parseTLE", async (event, tleText) => {
+    ipcMain.handle("readTLEFromSource", async (event, sourceName) => {
         try {
-            const satelliteList = parseTLEToList(tleText);
+            const satelliteList = await readTLEFromSource(sourceName);
             return satelliteList;
         } catch (err) {
-            return { error: `Failed to parse TLE: ${err.message}` };
+            return { error: err.message };
         }
     });
 };

@@ -35,7 +35,6 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
     // New TLE Source APIs
     getTLESources: () => ipcRenderer.invoke("getTLESources"),
-    addTLESource: (source) => ipcRenderer.invoke("addTLESource", source),
-    fetchAndSaveTLE: (url) => ipcRenderer.invoke("fetchAndSaveTLE", url),
-    parseTLE: (tleText) => ipcRenderer.invoke("parseTLE", tleText),
+    saveTLESource: (sourceName, url) => ipcRenderer.invoke("saveTLESource", sourceName, url),
+    readTLEFromSource: (sourceName) => ipcRenderer.invoke("readTLEFromSource", sourceName),
 });

@@ -31,6 +31,7 @@ function createWindow() {
             console.error("Failed to load index.html:", err);
         });
     }
+    win.webContents.openDevTools(); // Optional: Open dev tools in dev mode
 
     // Daftarkan IPC handlers
     registerIpcHandlers();
