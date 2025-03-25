@@ -86,7 +86,7 @@ const ObserverManager = ({
         <div className="max-h-[150px] overflow-y-auto">
           <ul className="list-disc">
             {observers.map((obs) => (
-              <li key={obs.name} className="flex justify-between items-center py-1 pr-1 text-sm">
+              <li key={obs.name} className="flex justify-between items-center pb-1 pr-1 text-sm">
                 <span>
                   {obs.name} ({obs.latitude}, {obs.longitude}, {obs.altitude})
                 </span>
@@ -119,11 +119,7 @@ const ObserverManager = ({
       {/* Column 3: Dropdown + Details */}
       <div>
         <h4 className="font-semibold mb-2 text-sm">Select Observer</h4>
-        <select
-          className="select select-bordered select-sm mb-2 w-full cursor-pointer"
-          value={selectedObserver}
-          onChange={(e) => setSelectedObserver(e.target.value)}
-        >
+        <select className="select select-bordered select-sm mb-2 w-full cursor-pointer" value={selectedObserver} onChange={(e) => setSelectedObserver(e.target.value)}>
           <option value="" disabled>
             Select Observer
           </option>
