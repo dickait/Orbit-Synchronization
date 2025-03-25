@@ -1,39 +1,46 @@
-import React from "react";
+import React, { useState } from "react";
 
 const SatelliteManager = ({
-  sourceTLEType,
-  setSourceTLEType,
+  tleSources,
   newTLESource,
   setNewTLESource,
-  tleSources,
+  editTLESource,
+  setEditTLESource,
   selectedTLESource,
   setSelectedTLESource,
   satellites,
   selectedSatellite,
   setSelectedSatellite,
-  handleSaveTLESource,
-  loadSatellitesFromSource,
+  handleAddTLESource,
+  handleUpdateTLESource,
+  handleEditTLESource,
   handleDeleteTLESource,
-  handleEditTLESource, // New prop for editing TLE sources
+  loadSatellitesFromSource,
 }) => {
+  const [sourceTLEType, setSourceTLEType] = useState("link");
   const selectedSourceObj = tleSources.find((source) => source.name === selectedTLESource);
 
   return (
-    <div className="grid grid-cols-3 gap-4 mt-2">
+    <div className="grid grid-cols-[auto_auto_350px] gap-4 mt-2">
       {/* Column 1: Add/Edit TLE Source */}
       <div>
-        <h4 className="font-semibold mb-2 text-sm">Add/Edit TLE Source</h4>
+        <h4 className="font-semibold mb-2 text-sm">{editTLESource ? "Edit TLE Source" : "Add TLE Source"}</h4>
         <div className="grid grid-cols-[125px_auto] gap-2">
           <div className="flex flex-col gap-2">
-            <select className="select select-bordered select-sm w-full" value={sourceTLEType} onChange={(e) => setSourceTLEType(e.target.value)}>
+            <select
+              className="select select-bordered select-sm w-full"
+              value={sourceTLEType}
+              onChange={(e) => setSourceTLEType(e.target.value)}
+              disabled={editTLESource ? "disabled" : ""}
+            >
               <option value="link">Link</option>
               <option value="file">File Upload</option>
               <option value="manual">Manual Entry</option>
             </select>
 
-            {sourceTLEType === "file" && <input type="file" className="file-input file-input-bordered file-input-sm w-full" />}
+            {sourceTLEType === "file" && !editTLESource && <input type="file" className="file-input file-input-bordered file-input-sm w-full" />}
 
-            {sourceTLEType === "manual" && (
+            {sourceTLEType === "manual" && !editTLESource && (
               <div className="flex flex-col gap-2 border border-gray-300 rounded p-3">
                 <input type="text" className="input input-bordered input-sm w-full" placeholder="Satellite Name" />
                 <input type="text" className="input input-bordered input-sm w-full" placeholder="Line 1" />
@@ -51,20 +58,39 @@ const SatelliteManager = ({
                   placeholder="Source Name"
                   value={newTLESource.name}
                   onChange={(e) => setNewTLESource({ ...newTLESource, name: e.target.value })}
+                  disabled={editTLESource}
                 />
                 <input
                   type="text"
                   className="input input-bordered input-sm w-full"
                   placeholder="URL TLE Link"
-                  value={newTLESource.link}
-                  onChange={(e) => setNewTLESource({ ...newTLESource, link: e.target.value })}
+                  value={newTLESource.url}
+                  onChange={(e) => setNewTLESource({ ...newTLESource, url: e.target.value })}
                 />
-                <button className="btn btn-primary btn-sm" onClick={handleSaveTLESource}>
-                  Save
-                </button>
+                {editTLESource ? (
+                  <div className="grid grid-cols-2 gap-2">
+                    <button className="btn btn-primary btn-sm" onClick={handleUpdateTLESource}>
+                      Update
+                    </button>
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setEditTLESource(null);
+                        setNewTLESource({ name: "", url: "" });
+                        setSourceTLEType("link");
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button className="btn btn-primary btn-sm w-full" onClick={handleAddTLESource}>
+                    Save
+                  </button>
+                )}
               </>
             )}
-            {sourceTLEType !== "link" && <div className="text-gray-500 italic">No additional options for {sourceTLEType}</div>}
+            {sourceTLEType !== "link" && !editTLESource && <div className="text-gray-500 italic">No additional options for {sourceTLEType}</div>}
           </div>
         </div>
       </div>
@@ -77,14 +103,14 @@ const SatelliteManager = ({
             {tleSources.map((source) => (
               <li key={source.name} className="flex justify-between items-center pb-1 pr-1 text-sm">
                 <span>
-                  {source.name} ({source.link})
+                  {source.name} ({source.url})
                 </span>
                 <div className="flex gap-2">
                   <button
                     className="btn btn-sm btn-warning"
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleEditTLESource(source); // Pass the entire source object
+                      handleEditTLESource(source);
                     }}
                   >
                     Edit
@@ -107,7 +133,7 @@ const SatelliteManager = ({
 
       {/* Column 3: Select Satellite */}
       <div>
-        <h4 className="font-semibold mb-2 text-sm">Select Satellite</h4>
+        <h4 className="font-semibold mb-2 text-sm">Select Satellite </h4>
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-[100px_auto] gap-2 items-center">
             <p className="text-sm text-left">Source name:</p>
@@ -147,13 +173,13 @@ const SatelliteManager = ({
 
         <button
           className="btn btn-primary btn-sm mt-2 w-full"
-          onClicks={() => {
+          onClick={() => {
             if (selectedTLESource) {
               loadSatellitesFromSource(selectedTLESource);
             }
           }}
         >
-          Update TLE123
+          Update TLE
         </button>
       </div>
     </div>

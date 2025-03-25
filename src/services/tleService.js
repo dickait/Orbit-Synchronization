@@ -11,6 +11,7 @@ const __dirname = path.dirname(__filename);
 const rootDir = process.env.NODE_ENV === "development" ? path.resolve(__dirname, "..") : path.dirname(process.execPath);
 
 const tleDir = path.join(rootDir, "tle");
+const tleJsonPath = path.join(tleDir, "tle.json");
 
 // Ensure tle directory exists
 const initializeTLEDir = async () => {
@@ -45,13 +46,51 @@ export const parseTLEToList = (rawText) => {
   return satellites;
 };
 
-// Save TLE source
+// Load tle.json content
+const loadTLESourcesJson = async () => {
+  await initializeTLEDir();
+  try {
+    const data = await fs.readFile(tleJsonPath, "utf8");
+    return JSON.parse(data);
+  } catch (err) {
+    if (err.code === "ENOENT") {
+      // If file doesn't exist, return empty array
+      return [];
+    }
+    console.error("Error loading tle.json:", err);
+    throw err;
+  }
+};
+
+// Save tle.json content
+const saveTLESourcesJson = async (sources) => {
+  await initializeTLEDir();
+  try {
+    await fs.writeFile(tleJsonPath, JSON.stringify(sources, null, 2), "utf8");
+  } catch (err) {
+    console.error("Error saving tle.json:", err);
+    throw err;
+  }
+};
+
+// Save TLE source (updates both TLE file and tle.json)
 export const saveTLESource = async (sourceName, url) => {
   await initializeTLEDir();
   const filePath = path.join(tleDir, `${sourceName}-TLE.txt`);
   try {
     const tleText = await fetchTLEFromURL(url);
     await fs.writeFile(filePath, tleText, "utf8");
+
+    // Update tle.json
+    const sources = await loadTLESourcesJson();
+    const existingIndex = sources.findIndex((s) => s.name === sourceName);
+    if (existingIndex !== -1) {
+      sources[existingIndex] = { name: sourceName, url };
+    } else {
+      sources.push({ name: sourceName, url });
+    }
+    await saveTLESourcesJson(sources);
+
     return { success: true, filePath };
   } catch (err) {
     console.error("Error saving TLE source:", err);
@@ -59,17 +98,14 @@ export const saveTLESource = async (sourceName, url) => {
   }
 };
 
-// Get all TLE sources from tle folder
+// Get all TLE sources from tle.json
 export const getTLESources = async () => {
-  await initializeTLEDir();
   try {
-    const files = await fs.readdir(tleDir);
-    return files
-      .filter((file) => file.endsWith("-TLE.txt"))
-      .map((file) => ({
-        name: file.replace("-TLE.txt", ""),
-        filePath: path.join(tleDir, file),
-      }));
+    const sources = await loadTLESourcesJson();
+    return sources.map((source) => ({
+      name: source.name,
+      url: source.url, // Changed from filePath to url
+    }));
   } catch (err) {
     console.error("Error reading TLE sources:", err);
     return [];
@@ -78,6 +114,7 @@ export const getTLESources = async () => {
 
 // Read and parse TLE file by source name
 export const readTLEFromSource = async (sourceName) => {
+  console.log("Reading TLE from source:", sourceName);
   const filePath = path.join(tleDir, `${sourceName}-TLE.txt`);
   try {
     const tleText = await fs.readFile(filePath, "utf8");
@@ -88,6 +125,42 @@ export const readTLEFromSource = async (sourceName) => {
   }
 };
 
+// Edit TLE source
+export const editTLESource = async (sourceName, newURL) => {
+  const filePath = path.join(tleDir, `${sourceName}-TLE.txt`);
+  try {
+    const tleText = await fetchTLEFromURL(newURL);
+    await fs.writeFile(filePath, tleText, "utf8");
+
+    // Update tle.json
+    const sources = await loadTLESourcesJson();
+    const existingIndex = sources.findIndex((s) => s.name === sourceName);
+    if (existingIndex !== -1) {
+      sources[existingIndex] = { name: sourceName, url: newURL };
+      await saveTLESourcesJson(sources);
+    }
+    return { success: true, filePath };
+  } catch (err) {
+    console.error(`Error editing TLE source ${sourceName}:`, err);
+    throw new Error(`Failed to edit TLE source: ${err.message}`);
+  }
+};
+
+// Delete TLE source
+export const deleteTLESource = async (sourceName) => {
+  const filePath = path.join(tleDir, `${sourceName}-TLE.txt`);
+  try {
+    await fs.unlink(filePath);
+    const sources = await loadTLESourcesJson();
+    const updatedSources = sources.filter((s) => s.name !== sourceName);
+    await saveTLESourcesJson(updatedSources);
+    return { success: true };
+  } catch (err) {
+    console.error(`Error deleting TLE source ${sourceName}:`, err);
+    throw new Error(`Failed to delete TLE source: ${err.message}`);
+  }
+};
+
 // Initialize default CELESTRAK source
 export const initializeTLESources = async () => {
   await initializeTLEDir();
@@ -95,14 +168,10 @@ export const initializeTLESources = async () => {
     name: "CELESTRAK",
     url: "https://celestrak.org/NORAD/elements/resource.txt",
   };
-  const filePath = path.join(tleDir, `${defaultSource.name}-TLE.txt`);
-  const exists = await fs
-    .access(filePath)
-    .then(() => true)
-    .catch(() => false);
-  console.log("CELESTRAK TLE exists:", exists);
+  const sources = await loadTLESourcesJson();
+  const sourceExists = sources.some((s) => s.name === defaultSource.name);
 
-  if (!exists) {
+  if (!sourceExists) {
     await saveTLESource(defaultSource.name, defaultSource.url);
   }
 };

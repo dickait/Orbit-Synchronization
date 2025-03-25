@@ -8,7 +8,7 @@
     "dev": "vite",
     "build:react": "vite build",
     "start": "electron .",
-    "dev:electron": "vite build --watch && electron .",
+    "dev:electron": "concurrently \"vite build --watch\" \"electron .\"",
     "build": "npm run build:react && electron-builder --win --x64"
   },
   "dependencies": {
@@ -28,6 +28,7 @@
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
     "electron": "^35.0.3",
     "electron-builder": "^25.1.8",
     "eslint": "^9.21.0",

@@ -10,14 +10,7 @@ import {
 import { getSerialPorts, openSerialPort, disconnectSerialPort, sendCommand } from "./serialService.js";
 import * as satellite from "satellite.js";
 import { getAllObservers, getObserverByName, addObserver, updateObserver, deleteObserver } from "./observerService.js";
-import { getTLESources, saveTLESource, readTLEFromSource } from "./tleService.js";
-import path from "path";
-
-// Dynamically resolve ROOT directory
-const rootDir =
-  process.env.NODE_ENV === "development"
-    ? path.resolve(__dirname, "..") // In dev: one level up
-    : path.dirname(process.execPath); // In prod build: same folder as .exe
+import { getTLESources, saveTLESource, readTLEFromSource, editTLESource, deleteTLESource } from "./tleService.js";
 
 export const registerIpcHandlers = () => {
   ipcMain.handle("getSingleSatellitePosition", async (event, satelliteName) => {
@@ -131,20 +124,18 @@ export const registerIpcHandlers = () => {
   });
 
   ipcMain.handle("saveTLESource", async (event, sourceName, url) => {
-    try {
-      const result = await saveTLESource(sourceName, url);
-      return result;
-    } catch (err) {
-      return { error: err.message };
-    }
+    return await saveTLESource(sourceName, url);
   });
 
   ipcMain.handle("readTLEFromSource", async (event, sourceName) => {
-    try {
-      const satelliteList = await readTLEFromSource(sourceName);
-      return satelliteList;
-    } catch (err) {
-      return { error: err.message };
-    }
+    return await readTLEFromSource(sourceName);
+  });
+
+  ipcMain.handle("editTLESource", async (event, sourceName, newURL) => {
+    return await editTLESource(sourceName, newURL);
+  });
+
+  ipcMain.handle("deleteTLESource", async (event, sourceName) => {
+    return await deleteTLESource(sourceName);
   });
 };
