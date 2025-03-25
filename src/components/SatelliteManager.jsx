@@ -163,8 +163,8 @@ const SatelliteManager = ({
                 Select Satellite
               </option>
               {satellites.sort().map((sat) => (
-                <option key={sat} value={sat}>
-                  {sat}
+                <option key={sat.name} value={sat.name}>
+                  {sat.name}
                 </option>
               ))}
             </select>

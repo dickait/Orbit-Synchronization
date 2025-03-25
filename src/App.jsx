@@ -181,8 +181,9 @@ function App() {
         setTimeout(() => setNotification(null), 3000);
         return;
       }
+      setSatellites(satelliteList);
+      console.log("ini adalah", satellites);
       const satelliteNames = satelliteList.map((sat) => sat.name);
-      setSatellites(satelliteNames);
       if (satelliteNames.length > 0 && !selectedSatellite) {
         setSelectedSatellite(satelliteNames[0]); // Set default satellite
       } else if (!satelliteNames.includes(selectedSatellite)) {
