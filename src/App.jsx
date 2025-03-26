@@ -731,6 +731,24 @@ function App() {
                 selectedSatellite={selectedSatellite}
                 activeTab={activeTab}
                 setActiveTab={setActiveTab}
+                ports={ports}
+                selectedPortRef={selectedPortRef}
+                isConnected={isConnected}
+                setIsConnected={setIsConnected}
+                isConnecting={isConnecting}
+                setIsConnecting={setIsConnecting}
+                setErrorMessage={setErrorMessage}
+                observers={observers}
+                selectedObserver={selectedObserver}
+                setSelectedObserver={setSelectedObserver}
+                tleSources={tleSources}
+                selectedTLESource={selectedTLESource}
+                setSelectedTLESource={setSelectedTLESource}
+                satellites={satellites}
+                setSatellites={setSatellites}
+                loadSatellitesFromSource={loadSatellitesFromSource}
+                setSelectedSatellite={setSelectedSatellite}
+                epochTLEDate={epochTLEDate}
             />
             {/* Konten Utama */}
             <div className="container mx-auto p-6 flex-grow">
