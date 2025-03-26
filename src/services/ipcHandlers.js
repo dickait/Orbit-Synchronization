@@ -32,24 +32,11 @@ import {
 // Cache untuk menyimpan daftar satelit
 let satelliteCache = null;
 
-// Fungsi untuk memperbarui cache dari sumber TLE
-const refreshSatelliteCache = async (sourceName = "CELESTRAK") => {
-    satelliteCache = await readTLEFromSource(sourceName);
-    console.log(`Satellite cache refreshed from ${sourceName}:`, satelliteCache);
-};
-
-// Fungsi bantu untuk mendapatkan satelit berdasarkan nama dari cache
-const getSatelliteByName = async (satelliteName, sourceName = "CELESTRAK") => {
-    if (!satelliteCache) await refreshSatelliteCache(sourceName);
-    return satelliteCache.find((sat) => sat.name === satelliteName);
-};
-
 export const registerIpcHandlers = () => {
-    // Inisialisasi sumber TLE dan cache
+    // Inisialisasi sumber TLE
     ipcMain.handle("initializeTLESources", async () => {
         try {
             await initializeTLESources();
-            await refreshSatelliteCache(); // Inisialisasi cache setelah sumber TLE siap
             return { success: true };
         } catch (err) {
             console.error("Failed to initialize TLE sources:", err);
@@ -57,23 +44,28 @@ export const registerIpcHandlers = () => {
         }
     });
 
-    ipcMain.handle("getSingleSatellitePosition", async (event, satelliteName) => {
-        const sat = await getSatelliteByName(satelliteName);
-        if (!sat) return { error: "Satellite not found" };
+    ipcMain.handle(
+        "getSingleSatellitePosition",
+        async (event, satelliteName, sourceName = "CELESTRAK") => {
+            const satellites = await readTLEFromSource(sourceName);
+            const sat = satellites.find((sat) => sat.name === satelliteName);
+            if (!sat) return { error: "Satellite not found" };
 
-        const satrec = satellite.twoline2satrec(sat.tle1, sat.tle2);
-        return getSingleSatellitePosition(satrec);
-    });
+            const satrec = satellite.twoline2satrec(sat.tle1, sat.tle2);
+            return getSingleSatellitePosition(satrec);
+        }
+    );
 
-    ipcMain.handle("getSatellitePositions", async () => {
-        if (!satelliteCache) await refreshSatelliteCache();
-        return getAllSatellitesPosition(satelliteCache);
+    ipcMain.handle("getSatellitePositions", async (event, sourceName = "CELESTRAK") => {
+        const satellites = await readTLEFromSource(sourceName);
+        return getAllSatellitesPosition(satellites);
     });
 
     ipcMain.handle(
         "getSatellitePositionForObserver",
-        async (event, satelliteName, observerName) => {
-            const sat = await getSatelliteByName(satelliteName);
+        async (event, satelliteName, observerName, sourceName = "CELESTRAK") => {
+            const satellites = await readTLEFromSource(sourceName);
+            const sat = satellites.find((sat) => sat.name === satelliteName);
             const observer = await getObserverByName(observerName);
             if (!sat || !observer) return { error: "Satellite or Observer not found" };
 
@@ -82,23 +74,28 @@ export const registerIpcHandlers = () => {
         }
     );
 
-    ipcMain.handle("getSatellitePassesForObserver", async (event, satelliteName, observerName) => {
-        const sat = await getSatelliteByName(satelliteName);
-        const observer = await getObserverByName(observerName);
-        if (!sat || !observer) {
-            return { error: "Satellite or Observer not found" };
+    ipcMain.handle(
+        "getSatellitePassesForObserver",
+        async (event, satelliteName, observerName, sourceName = "CELESTRAK") => {
+            const satellites = await readTLEFromSource(sourceName);
+            const sat = satellites.find((sat) => sat.name === satelliteName);
+            const observer = await getObserverByName(observerName);
+            if (!sat || !observer) {
+                return { error: "Satellite or Observer not found" };
+            }
+
+            const satrec = satellite.twoline2satrec(sat.tle1, sat.tle2);
+            const now = new Date();
+            const endTime = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+            const timeStep = 1000;
+
+            return getSatellitePassesForObserver(now, endTime, timeStep, satrec, observer);
         }
+    );
 
-        const satrec = satellite.twoline2satrec(sat.tle1, sat.tle2);
-        const now = new Date();
-        const endTime = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-        const timeStep = 1000;
-
-        return getSatellitePassesForObserver(now, endTime, timeStep, satrec, observer);
-    });
-
-    ipcMain.handle("getEpochTLEDate", async (event, satelliteName) => {
-        const sat = await getSatelliteByName(satelliteName);
+    ipcMain.handle("getEpochTLEDate", async (event, satelliteName, sourceName = "CELESTRAK") => {
+        const satellites = await readTLEFromSource(sourceName);
+        const sat = satellites.find((sat) => sat.name === satelliteName);
         if (!sat) return { error: "Satellite not found" };
 
         const satrec = satellite.twoline2satrec(sat.tle1, sat.tle2);
@@ -169,12 +166,7 @@ export const registerIpcHandlers = () => {
     });
 
     ipcMain.handle("saveTLESource", async (event, sourceName, url) => {
-        const result = await saveTLESource(sourceName, url);
-        if (result.success) {
-            await refreshSatelliteCache(sourceName); // Perbarui cache dengan sumber baru
-            console.log(`Cache updated after adding ${sourceName}`);
-        }
-        return result;
+        return await saveTLESource(sourceName, url);
     });
 
     ipcMain.handle("readTLEFromSource", async (event, sourceName) => {
@@ -182,18 +174,10 @@ export const registerIpcHandlers = () => {
     });
 
     ipcMain.handle("editTLESource", async (event, sourceName, newURL) => {
-        const result = await editTLESource(sourceName, newURL);
-        if (result.success) {
-            await refreshSatelliteCache(sourceName); // Perbarui cache setelah edit
-        }
-        return result;
+        return await editTLESource(sourceName, newURL);
     });
 
     ipcMain.handle("deleteTLESource", async (event, sourceName) => {
-        const result = await deleteTLESource(sourceName);
-        if (result.success && satelliteCache) {
-            satelliteCache = null; // Reset cache jika sumber dihapus
-        }
-        return result;
+        return await deleteTLESource(sourceName);
     });
 };

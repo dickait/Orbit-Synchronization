@@ -49,6 +49,7 @@ function App() {
     const [editTLESource, setEditTLESource] = useState(null);
     const [selectedTLESource, setSelectedTLESource] = useState("");
     const [selectedSatellite, setSelectedSatellite] = useState("LAPAN-A3");
+    const [isLoading, setIsLoading] = useState(true); // Tambah state untuk loading
 
     const [observers, setObservers] = useState([]);
     const [newObserver, setNewObserver] = useState({
@@ -77,7 +78,7 @@ function App() {
         return `${hours}h ${minutes}m ${seconds}s`;
     };
 
-    // Fungsi CRUD
+    // Fungsi untuk memuat sumber TLE
     const loadTLESources = async () => {
         try {
             const sourceList = await window.electronAPI.getTLESources();
@@ -325,25 +326,31 @@ function App() {
         }
     };
 
-    // Ambil posisi satelit relatif observer (disimpan di useRef, bukan state)
     const fetchSatellitePositionForObserver = async () => {
+        if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
         try {
             const position = await window.electronAPI.getSatellitePositionForObserver(
                 selectedSatellite,
-                selectedObserver
+                selectedObserver,
+                selectedTLESource
             );
-            satellitePositionRef.current = position; // Simpan tanpa trigger re-render
+            if (position.error) {
+                setErrorMessage(`Error fetching satellite position: ${position.error}`);
+            } else {
+                satellitePositionRef.current = position;
+            }
         } catch (error) {
             setErrorMessage(`Error fetching satellite position: ${error.message}`);
         }
     };
 
-    // Ambil daftar posisi satelit yang tersedia
     const fetchSatellitePassesForObserver = async () => {
+        if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
         try {
             const passes = await window.electronAPI.getSatellitePassesForObserver(
                 selectedSatellite,
-                selectedObserver
+                selectedObserver,
+                selectedTLESource
             );
             if (passes.error) {
                 setErrorMessage(`Error fetching satellite passes: ${passes.error}`);
@@ -355,11 +362,18 @@ function App() {
         }
     };
 
-    // Ambil Epoch TLE dari TLE satelit
     const fetchEpochTLEDate = async () => {
+        if (!selectedTLESource || !selectedSatellite) return;
         try {
-            const epochTLEDate = await window.electronAPI.getEpochTLEDate(selectedSatellite);
-            setEpochTLEDate(epochTLEDate);
+            const epochTLEDate = await window.electronAPI.getEpochTLEDate(
+                selectedSatellite,
+                selectedTLESource
+            );
+            if (epochTLEDate.error) {
+                setErrorMessage(`Error fetching epoch TLE date: ${epochTLEDate.error}`);
+            } else {
+                setEpochTLEDate(epochTLEDate);
+            }
         } catch (error) {
             setErrorMessage(`Error fetching epoch TLE date: ${error.message}`);
         }
@@ -432,20 +446,26 @@ function App() {
     };
 
     // Gunakan useEffect untuk memanggil fetchSerialPorts saat mount
+    // Inisialisasi aplikasi
     useEffect(() => {
         const initializeApp = async () => {
-            await fetchSerialPorts(); // Ambil port serial
-            await initializeTLEData(); // Inisialisasi CELESTRAK
-            await loadTLESources(); // Muat daftar sumber TLE
-            await loadObservers(); // Muat daftar observer
-            // await loadSatellitesFromSource("CELESTRAK"); // Muat satelit dari CELESTRAK
+            setIsLoading(true);
+            await window.electronAPI.initializeTLESources();
+            await loadTLESources(); // Memuat TLE sources dan satelit
+            await loadObservers(); // Anda perlu mendefinisikan fungsi ini
+            setIsLoading(false);
         };
         initializeApp();
     }, []);
 
+    // Update data satelit saat ada perubahan
     useEffect(() => {
-        console.log("Satellites updated:", satellites);
-    }, [satellites]);
+        if (!isLoading) {
+            fetchSatellitePositionForObserver();
+            fetchSatellitePassesForObserver();
+            fetchEpochTLEDate();
+        }
+    }, [selectedSatellite, selectedObserver, selectedTLESource, isLoading]);
 
     useEffect(() => {
         if (!isConnected) {
@@ -639,9 +659,8 @@ function App() {
 
     // Gunakan useEffect untuk menangani update waktu dan posisi satelit
     useEffect(() => {
-        fetchSatellitePositionForObserver(); // Ambil posisi satelit saat pertama kali efek berjalan
-        fetchEpochTLEDate(); // Ambil Epoch TLE saat pertama kali efek berjalan
-
+        fetchSatellitePositionForObserver();
+        fetchEpochTLEDate();
         const interval = setInterval(() => {
             setCurrentTime(formatUTC(new Date())); // Update waktu setiap detik
             fetchSatellitePositionForObserver(); // Perbarui posisi satelit
