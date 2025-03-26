@@ -45,8 +45,12 @@ const SatelliteManager = ({
                             disabled={editTLESource ? "disabled" : ""}
                         >
                             <option value="link">Link</option>
-                            <option value="file">File Upload</option>
-                            <option value="manual">Manual</option>
+                            <option value="file" disabled>
+                                File Upload
+                            </option>
+                            <option value="manual" disabled>
+                                Manual
+                            </option>
                         </select>
 
                         {sourceTLEType === "file" && !editTLESource && (

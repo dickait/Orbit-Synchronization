@@ -51,6 +51,17 @@ const NavBar = ({
     loadSatellitesFromSource,
     notification,
     epochTLEDate,
+    ports,
+    selectedPortRef,
+    setIsConnected,
+    isConnecting,
+    setIsConnecting,
+    setErrorMessage,
+    setTrackingMode,
+    sendCommandManual,
+    setCommandSent,
+    setManualAzimuth,
+    setManualElevation,
 }) => {
     const [showTabs, setShowTabs] = useState(false);
 
@@ -114,8 +125,24 @@ const NavBar = ({
                         aria-label="Antenna"
                         defaultChecked
                     />
-                    <div className="tab-content bg-base-100 p-4 rounded-lg">
-                        <AntennaManager />
+                    <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
+                        <AntennaManager
+                            ports={ports}
+                            selectedPortRef={selectedPortRef}
+                            isConnected={isConnected}
+                            setIsConnected={setIsConnected}
+                            isConnecting={isConnecting}
+                            setIsConnecting={setIsConnecting}
+                            setErrorMessage={setErrorMessage}
+                            trackingMode={trackingMode}
+                            setTrackingMode={setTrackingMode}
+                            manualAzimuth={manualAzimuth}
+                            setManualAzimuth={setManualAzimuth}
+                            manualElevation={manualElevation}
+                            setManualElevation={setManualElevation}
+                            sendCommandManual={sendCommandManual}
+                            setCommandSent={setCommandSent}
+                        />
                     </div>
 
                     <input type="radio" name="config_tabs" className="tab" aria-label="Observer" />

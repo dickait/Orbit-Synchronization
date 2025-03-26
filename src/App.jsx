@@ -452,6 +452,7 @@ function App() {
         const initializeApp = async () => {
             setIsLoading(true);
             await window.electronAPI.initializeTLESources();
+            await fetchSerialPorts(); // Ambil daftar port serial
             await loadTLESources(); // Memuat TLE sources dan satelit
             await loadObservers(); // Anda perlu mendefinisikan fungsi ini
             setIsLoading(false);
@@ -906,6 +907,17 @@ function App() {
                 loadSatellitesFromSource={loadSatellitesFromSource}
                 notification={notification}
                 epochTLEDate={epochTLEDate}
+                ports={ports}
+                selectedPortRef={selectedPortRef}
+                setIsConnected={setIsConnected}
+                isConnecting={isConnecting}
+                setIsConnecting={setIsConnecting}
+                setErrorMessage={setErrorMessage}
+                setTrackingMode={setTrackingMode}
+                sendCommandManual={sendCommandManual}
+                setCommandSent={setCommandSent}
+                setManualAzimuth={setManualAzimuth}
+                setManualElevation={setManualElevation}
             />
         </div>
     );
