@@ -62,6 +62,8 @@ const NavBar = ({
     setCommandSent,
     setManualAzimuth,
     setManualElevation,
+    handleUpdateTLE,
+    setNotification,
 }) => {
     const [showTabs, setShowTabs] = useState(false);
 
@@ -181,6 +183,9 @@ const NavBar = ({
                             handleDeleteTLESource={handleDeleteTLESource}
                             loadSatellitesFromSource={loadSatellitesFromSource}
                             epochTLEDate={epochTLEDate}
+                            handleUpdateTLE={handleUpdateTLE}
+                            setNotification={setNotification}
+                            notification={notification}
                         />
                     </div>
 

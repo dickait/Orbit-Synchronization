@@ -27,6 +27,7 @@ import {
     editTLESource,
     deleteTLESource,
     initializeTLESources,
+    updateTLEFromSource,
 } from "./tleService.js";
 
 // Cache untuk menyimpan daftar satelit
@@ -180,4 +181,9 @@ export const registerIpcHandlers = () => {
     ipcMain.handle("deleteTLESource", async (event, sourceName) => {
         return await deleteTLESource(sourceName);
     });
+
+    ipcMain.handle(
+        "updateTLEFromSource",
+        async (event, sourceName) => await updateTLEFromSource(sourceName)
+    );
 };

@@ -128,6 +128,25 @@ export const readTLEFromSource = async (sourceName) => {
     }
 };
 
+// Update TLE from existing source
+export const updateTLEFromSource = async (sourceName) => {
+    const sources = await loadTLESourcesJson();
+    const source = sources.find((s) => s.name === sourceName);
+    if (!source || !source.url) {
+        throw new Error("Source not found or invalid URL");
+    }
+
+    const filePath = path.join(tleDir, `${sourceName}-TLE.txt`);
+    try {
+        const tleText = await fetchTLEFromURL(source.url);
+        await fs.writeFile(filePath, tleText, "utf8");
+        return { success: true, filePath };
+    } catch (err) {
+        console.error(`Error updating TLE for ${sourceName}:`, err);
+        throw new Error(`Failed to update TLE: ${err.message}`);
+    }
+};
+
 // Edit TLE source
 export const editTLESource = async (sourceName, newURL) => {
     const filePath = path.join(tleDir, `${sourceName}-TLE.txt`);

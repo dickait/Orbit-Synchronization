@@ -936,6 +936,7 @@ function App() {
                 setCommandSent={setCommandSent}
                 setManualAzimuth={setManualAzimuth}
                 setManualElevation={setManualElevation}
+                setNotification={setNotification}
             />
         </div>
     );

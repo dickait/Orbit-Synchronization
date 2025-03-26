@@ -19,18 +19,72 @@ const SatelliteManager = ({
     epochTLEDate,
 }) => {
     const [sourceTLEType, setSourceTLEType] = useState("link");
-    const selectedSourceObj = tleSources.find((source) => source.name === selectedTLESource);
+    const [isUpdating, setIsUpdating] = useState(false); // State untuk status pembaruan
+    const [errorMessage, setErrorMessage] = useState(""); // State untuk pesan kesalahan
 
     const onAddTLESource = async () => {
         console.log("onAddTLESource: Adding new TLE source:", newTLESource);
-        await handleAddTLESource(); // Hanya tambahkan sumber baru, tanpa mengubah pilihan
+        await handleAddTLESource();
         console.log(
             "onAddTLESource: TLE source added, no change to selectedTLESource or satellites"
         );
     };
 
+    const handleUpdateTLE = async () => {
+        if (!selectedTLESource) {
+            console.log("No TLE source selected for update");
+            setErrorMessage("Please select a TLE source to update.");
+            return;
+        }
+
+        const source = tleSources.find((s) => s.name === selectedTLESource);
+        if (!source || !source.url) {
+            console.log("No valid URL found for source:", selectedTLESource);
+            setErrorMessage(`No valid URL found for source: ${selectedTLESource}`);
+            return;
+        }
+
+        setIsUpdating(true); // Mulai proses pembaruan, nonaktifkan tombol
+        try {
+            const result = await window.electronAPI.saveTLESource(source.name, source.url);
+            if (result.success) {
+                console.log("TLE updated successfully for:", selectedTLESource);
+                await loadSatellitesFromSource(selectedTLESource); // Perbarui daftar satelit
+            } else {
+                console.log("Failed to update TLE:", result.error);
+                setErrorMessage(result.error || "Failed to update TLE data.");
+            }
+        } catch (error) {
+            console.error("Error updating TLE:", error);
+            setErrorMessage(error.message || "An error occurred while updating TLE.");
+        } finally {
+            setIsUpdating(false); // Selesai, aktifkan kembali tombol
+        }
+    };
+
+    // Fungsi untuk menutup notifikasi
+    const closeErrorPopup = () => {
+        setErrorMessage("");
+    };
+
     return (
         <div className="grid grid-cols-[350px_auto_300px] gap-4 mt-2">
+            {/* Popup Notifikasi */}
+            {errorMessage && (
+                <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50">
+                    <div className="bg-white p-4 rounded shadow-lg max-w-sm w-full">
+                        <h3 className="text-lg font-semibold text-red-600">Error</h3>
+                        <p className="text-sm mt-2">{errorMessage}</p>
+                        <button
+                            className="btn btn-sm btn-primary mt-4 w-full"
+                            onClick={closeErrorPopup}
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Column 1: Add/Edit TLE Source */}
             <div>
                 <h4 className="font-semibold mb-2 text-sm">
@@ -186,7 +240,7 @@ const SatelliteManager = ({
 
             {/* Column 3: Select Satellite */}
             <div>
-                <h4 className="font-semibold mb-2 text-sm">Select Satellite </h4>
+                <h4 className="font-semibold mb-2 text-sm">Select Satellite</h4>
                 <div className="flex flex-col gap-2">
                     <div className="grid grid-cols-[100px_auto] gap-2 items-center">
                         <p className="text-sm text-left">Source name:</p>
@@ -233,19 +287,16 @@ const SatelliteManager = ({
                         </select>
                     </div>
                     <div className="text-sm items-center">
-                        {epochTLEDate ? `TLE Epoch: ${epochTLEDate}` : "No TLE data loaded"}{" "}
+                        {epochTLEDate ? `TLE Epoch: ${epochTLEDate}` : "No TLE data loaded"}
                     </div>
                 </div>
 
                 <button
                     className="btn btn-primary btn-sm mt-2 w-full"
-                    onClick={() => {
-                        if (selectedTLESource) {
-                            loadSatellitesFromSource(selectedTLESource);
-                        }
-                    }}
+                    onClick={handleUpdateTLE}
+                    disabled={isUpdating}
                 >
-                    Update TLE
+                    {isUpdating ? "Updating..." : "Update TLE"}
                 </button>
             </div>
         </div>

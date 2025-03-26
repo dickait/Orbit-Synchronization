@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     readTLEFromSource: (sourceName) => ipcRenderer.invoke("readTLEFromSource", sourceName),
     editTLESource: (sourceName, newURL) => ipcRenderer.invoke("editTLESource", sourceName, newURL),
     deleteTLESource: (sourceName) => ipcRenderer.invoke("deleteTLESource", sourceName),
+    updateTLEFromSource: (name) => ipcRenderer.invoke("updateTLEFromSource", sourceName),
 
     // Satellite Position and Passes
     getSingleSatellitePosition: (satelliteName, sourceName) =>
