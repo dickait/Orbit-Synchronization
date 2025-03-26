@@ -16,6 +16,7 @@ const SatelliteManager = ({
     handleEditTLESource,
     handleDeleteTLESource,
     loadSatellitesFromSource,
+    epochTLEDate,
 }) => {
     const [sourceTLEType, setSourceTLEType] = useState("link");
     const selectedSourceObj = tleSources.find((source) => source.name === selectedTLESource);
@@ -29,13 +30,13 @@ const SatelliteManager = ({
     };
 
     return (
-        <div className="grid grid-cols-[auto_auto_350px] gap-4 mt-2">
+        <div className="grid grid-cols-[350px_auto_300px] gap-4 mt-2">
             {/* Column 1: Add/Edit TLE Source */}
             <div>
                 <h4 className="font-semibold mb-2 text-sm">
                     {editTLESource ? "Edit TLE Source" : "Add TLE Source"}
                 </h4>
-                <div className="grid grid-cols-[125px_auto] gap-2">
+                <div className="grid grid-cols-[100px_auto] gap-2">
                     <div className="flex flex-col gap-2">
                         <select
                             className="select select-bordered select-sm w-full"
@@ -45,7 +46,7 @@ const SatelliteManager = ({
                         >
                             <option value="link">Link</option>
                             <option value="file">File Upload</option>
-                            <option value="manual">Manual Entry</option>
+                            <option value="manual">Manual</option>
                         </select>
 
                         {sourceTLEType === "file" && !editTLESource && (
@@ -102,7 +103,11 @@ const SatelliteManager = ({
                                     <div className="grid grid-cols-2 gap-2">
                                         <button
                                             className="btn btn-primary btn-sm"
-                                            onClick={handleUpdateTLESource}
+                                            onClick={() => {
+                                                if (selectedTLESource) {
+                                                    handleUpdateTLESource(selectedTLESource);
+                                                }
+                                            }}
                                         >
                                             Update
                                         </button>
@@ -222,6 +227,9 @@ const SatelliteManager = ({
                                 ))
                             )}
                         </select>
+                    </div>
+                    <div className="text-sm items-center">
+                        {epochTLEDate ? `TLE Epoch: ${epochTLEDate}` : "No TLE data loaded"}{" "}
                     </div>
                 </div>
 

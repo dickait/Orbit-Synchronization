@@ -149,6 +149,7 @@ function App() {
             setEditTLESource(null);
             setNewTLESource({ name: "", url: "" });
             await loadTLESources();
+            await loadSatellitesFromSource(updatedTLESource.name);
             setNotification("TLE Source has been updated");
             setTimeout(() => setNotification(null), 3000);
         } catch (err) {
@@ -904,6 +905,7 @@ function App() {
                 handleDeleteTLESource={handleDeleteTLESource}
                 loadSatellitesFromSource={loadSatellitesFromSource}
                 notification={notification}
+                epochTLEDate={epochTLEDate}
             />
         </div>
     );
