@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 
 const SatObsAntSideBar = ({
     ports,
@@ -20,7 +20,13 @@ const SatObsAntSideBar = ({
     setSelectedSatellite,
     loadSatellitesFromSource,
     epochTLEDate,
+    fetchSatellitePositionForObserver,
+    fetchSatellitePassesForObserver,
+    setEpochTLEDate,
 }) => {
+    const [isUpdating, setIsUpdating] = useState(false);
+    const [errorMessage, setLocalErrorMessage] = useState("");
+
     // Fungsi untuk toggle koneksi serial port
     const toggleConnection = async () => {
         setErrorMessage("");
@@ -45,8 +51,86 @@ const SatObsAntSideBar = ({
         selectedPortRef.current = e.target.value;
     };
 
+    // Fungsi untuk memperbarui TLE
+    const handleUpdateTLE = async () => {
+        if (!selectedTLESource) {
+            setLocalErrorMessage("Please select a TLE source to update.");
+            return;
+        }
+
+        const source = tleSources.find((s) => s.name === selectedTLESource);
+        if (!source || !source.url) {
+            setLocalErrorMessage(`No valid URL found for source: ${selectedTLESource}`);
+            return;
+        }
+
+        setIsUpdating(true);
+        try {
+            const result = await window.electronAPI.saveTLESource(source.name, source.url);
+            if (result.success) {
+                console.log("TLE updated successfully for:", selectedTLESource);
+                await loadSatellitesFromSource(selectedTLESource);
+                setSelectedTLESource(selectedTLESource);
+
+                const updatedSatellites = await window.electronAPI.readTLEFromSource(
+                    selectedTLESource
+                );
+                const satelliteNames = updatedSatellites.map((sat) => sat.name).sort();
+                if (satelliteNames.length > 0) {
+                    const newSelectedSatellite = satelliteNames.includes(selectedSatellite)
+                        ? selectedSatellite
+                        : satelliteNames[0];
+                    setSelectedSatellite(newSelectedSatellite);
+
+                    const newEpochTLEDate = await window.electronAPI.getEpochTLEDate(
+                        newSelectedSatellite,
+                        selectedTLESource
+                    );
+                    if (!newEpochTLEDate.error) {
+                        setEpochTLEDate(newEpochTLEDate);
+                        console.log("Epoch TLE updated to:", newEpochTLEDate);
+
+                        // Panggil fungsi kalkulasi untuk memperbarui data di App
+                        await fetchSatellitePositionForObserver();
+                        await fetchSatellitePassesForObserver();
+                    } else {
+                        setLocalErrorMessage("Failed to fetch updated Epoch TLE date.");
+                    }
+                } else {
+                    setLocalErrorMessage("No satellites found after update.");
+                }
+            } else {
+                setLocalErrorMessage(result.error || "Failed to update TLE data.");
+            }
+        } catch (error) {
+            setLocalErrorMessage(error.message || "An error occurred while updating TLE.");
+        } finally {
+            setIsUpdating(false);
+        }
+    };
+
+    const closeErrorPopup = () => {
+        setLocalErrorMessage("");
+    };
+
     return (
         <div className="p-4 flex flex-col gap-4">
+            {/* Popup Error */}
+            {errorMessage && (
+                <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50">
+                    <div className="bg-white p-4 rounded shadow-lg max-w-sm w-full">
+                        <h3 className="text-lg font-semibold text-red-600">Error</h3>
+                        <p className="text-sm mt-2">{errorMessage}</p>
+                        <button
+                            className="btn btn-sm btn-primary mt-4 w-full"
+                            onClick={closeErrorPopup}
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Serial Port Dropdown dan Tombol Connect */}
             <div>
                 <h4 className="font-semibold mb-2 text-sm">Serial Port</h4>
@@ -113,7 +197,7 @@ const SatObsAntSideBar = ({
                     value={selectedTLESource}
                     onChange={(e) => {
                         setSelectedTLESource(e.target.value);
-                        loadSatellitesFromSource(e.target.value); // Muat ulang satelit saat sumber berubah
+                        loadSatellitesFromSource(e.target.value);
                     }}
                 >
                     <option value="" disabled>
@@ -156,15 +240,18 @@ const SatObsAntSideBar = ({
                         </option>
                     )}
                 </select>
-                {epochTLEDate && <span className="text-xs">TLE Epoch: {epochTLEDate}</span>}
+                <div className="text-xs mt-1">
+                    {epochTLEDate ? `TLE Epoch: ${epochTLEDate}` : "No TLE data loaded"}
+                </div>
             </div>
 
             {/* Tombol Update TLE */}
             <button
                 className="btn bg-blue-500 btn-sm w-full text-white"
-                onClick={() => loadSatellitesFromSource(selectedTLESource)}
+                onClick={handleUpdateTLE}
+                disabled={isUpdating}
             >
-                Update TLE
+                {isUpdating ? "Updating..." : "Update TLE"}
             </button>
         </div>
     );

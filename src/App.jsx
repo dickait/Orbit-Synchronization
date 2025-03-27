@@ -752,6 +752,9 @@ function App() {
                 loadSatellitesFromSource={loadSatellitesFromSource}
                 setSelectedSatellite={setSelectedSatellite}
                 epochTLEDate={epochTLEDate}
+                fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
+                fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
+                setEpochTLEDate={setEpochTLEDate}
             />
             {/* Konten Utama */}
             <div className="container mx-auto p-6 flex-grow">

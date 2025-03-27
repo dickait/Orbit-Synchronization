@@ -25,6 +25,9 @@ const TabsSidebar = ({
     loadSatellitesFromSource,
     setSelectedSatellite,
     epochTLEDate,
+    setEpochTLEDate,
+    fetchSatellitePositionForObserver,
+    fetchSatellitePassesForObserver,
 }) => {
     const tabs = [
         {
@@ -51,6 +54,9 @@ const TabsSidebar = ({
                     setSatellites={setSatellites}
                     loadSatellitesFromSource={loadSatellitesFromSource}
                     epochTLEDate={epochTLEDate}
+                    fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
+                    fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
+                    setEpochTLEDate={setEpochTLEDate}
                 />
             ),
         },
