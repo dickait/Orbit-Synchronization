@@ -50,6 +50,7 @@ function App() {
     const [selectedTLESource, setSelectedTLESource] = useState("");
     const [selectedSatellite, setSelectedSatellite] = useState("LAPAN-A3");
     const [isLoading, setIsLoading] = useState(true); // Tambah state untuk loading
+    const [tleUpdateTrigger, setTleUpdateTrigger] = useState(0);
 
     const [observers, setObservers] = useState([]);
     const [newObserver, setNewObserver] = useState({
@@ -339,6 +340,7 @@ function App() {
                 setErrorMessage(`Error fetching satellite position: ${position.error}`);
             } else {
                 satellitePositionRef.current = position;
+                console.log("Updated satellite position:", position); // Tambahkan log
             }
         } catch (error) {
             setErrorMessage(`Error fetching satellite position: ${error.message}`);
@@ -357,6 +359,7 @@ function App() {
                 setErrorMessage(`Error fetching satellite passes: ${passes.error}`);
             } else {
                 setPasses(passes);
+                console.log("Updated satellite passes:", passes); // Tambahkan log
             }
         } catch (error) {
             setErrorMessage(`Error fetching satellite passes: ${error.message}`);
@@ -467,7 +470,7 @@ function App() {
             fetchSatellitePassesForObserver();
             fetchEpochTLEDate();
         }
-    }, [selectedSatellite, selectedObserver, selectedTLESource, isLoading]);
+    }, [selectedSatellite, selectedObserver, selectedTLESource, isLoading, tleUpdateTrigger]);
 
     useEffect(() => {
         if (!isConnected) {
@@ -937,6 +940,10 @@ function App() {
                 setManualAzimuth={setManualAzimuth}
                 setManualElevation={setManualElevation}
                 setNotification={setNotification}
+                setEpochTLEDate={setEpochTLEDate}
+                fetchSatellitePositionForObserver={fetchSatellitePositionForObserver} // Tambahkan ini
+                fetchSatellitePassesForObserver={fetchSatellitePassesForObserver} // Tambahkan ini
+                setTleUpdateTrigger={setTleUpdateTrigger}
             />
         </div>
     );

@@ -64,6 +64,10 @@ const NavBar = ({
     setManualElevation,
     handleUpdateTLE,
     setNotification,
+    setEpochTLEDate,
+    fetchSatellitePositionForObserver,
+    fetchSatellitePassesForObserver,
+    setTleUpdateTrigger,
 }) => {
     const [showTabs, setShowTabs] = useState(false);
 
@@ -186,6 +190,10 @@ const NavBar = ({
                             handleUpdateTLE={handleUpdateTLE}
                             setNotification={setNotification}
                             notification={notification}
+                            setEpochTLEDate={setEpochTLEDate}
+                            fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
+                            fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
+                            setTleUpdateTrigger={setTleUpdateTrigger}
                         />
                     </div>
 

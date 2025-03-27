@@ -17,59 +17,87 @@ const SatelliteManager = ({
     handleDeleteTLESource,
     loadSatellitesFromSource,
     epochTLEDate,
+    setEpochTLEDate,
+    setNotification,
+    fetchSatellitePositionForObserver, // Tambahkan ini
+    fetchSatellitePassesForObserver, // Tambahkan ini
+    setTleUpdateTrigger,
 }) => {
     const [sourceTLEType, setSourceTLEType] = useState("link");
-    const [isUpdating, setIsUpdating] = useState(false); // State untuk status pembaruan
-    const [errorMessage, setErrorMessage] = useState(""); // State untuk pesan kesalahan
+    const [isUpdating, setIsUpdating] = useState(false);
+    const [errorMessage, setErrorMessage] = useState("");
 
     const onAddTLESource = async () => {
         console.log("onAddTLESource: Adding new TLE source:", newTLESource);
         await handleAddTLESource();
-        console.log(
-            "onAddTLESource: TLE source added, no change to selectedTLESource or satellites"
-        );
     };
 
     const handleUpdateTLE = async () => {
         if (!selectedTLESource) {
-            console.log("No TLE source selected for update");
             setErrorMessage("Please select a TLE source to update.");
             return;
         }
 
         const source = tleSources.find((s) => s.name === selectedTLESource);
         if (!source || !source.url) {
-            console.log("No valid URL found for source:", selectedTLESource);
             setErrorMessage(`No valid URL found for source: ${selectedTLESource}`);
             return;
         }
 
-        setIsUpdating(true); // Mulai proses pembaruan, nonaktifkan tombol
+        setIsUpdating(true);
         try {
             const result = await window.electronAPI.saveTLESource(source.name, source.url);
             if (result.success) {
                 console.log("TLE updated successfully for:", selectedTLESource);
-                await loadSatellitesFromSource(selectedTLESource); // Perbarui daftar satelit
+                await loadSatellitesFromSource(selectedTLESource);
+                setSelectedTLESource(selectedTLESource);
+
+                const updatedSatellites = await window.electronAPI.readTLEFromSource(
+                    selectedTLESource
+                );
+                const satelliteNames = updatedSatellites.map((sat) => sat.name).sort();
+                if (satelliteNames.length > 0) {
+                    const newSelectedSatellite = satelliteNames.includes(selectedSatellite)
+                        ? selectedSatellite
+                        : satelliteNames[0];
+                    setSelectedSatellite(newSelectedSatellite);
+
+                    const newEpochTLEDate = await window.electronAPI.getEpochTLEDate(
+                        newSelectedSatellite,
+                        selectedTLESource
+                    );
+                    if (!newEpochTLEDate.error) {
+                        setEpochTLEDate(newEpochTLEDate);
+                        setNotification(`TLE updated successfully. Epoch: ${newEpochTLEDate}`);
+                        setTleUpdateTrigger((prev) => prev + 1);
+                        console.log("Epoch TLE updated to:", newEpochTLEDate);
+
+                        // Panggil fungsi kalkulasi untuk memperbarui data di App
+                        await fetchSatellitePositionForObserver();
+                        await fetchSatellitePassesForObserver();
+                    } else {
+                        setErrorMessage("Failed to fetch updated Epoch TLE date.");
+                    }
+                } else {
+                    setErrorMessage("No satellites found after update.");
+                }
             } else {
-                console.log("Failed to update TLE:", result.error);
                 setErrorMessage(result.error || "Failed to update TLE data.");
             }
         } catch (error) {
-            console.error("Error updating TLE:", error);
             setErrorMessage(error.message || "An error occurred while updating TLE.");
         } finally {
-            setIsUpdating(false); // Selesai, aktifkan kembali tombol
+            setIsUpdating(false);
+            setTimeout(() => setNotification(null), 3000);
         }
     };
 
-    // Fungsi untuk menutup notifikasi
     const closeErrorPopup = () => {
         setErrorMessage("");
     };
 
     return (
         <div className="grid grid-cols-[350px_auto_300px] gap-4 mt-2">
-            {/* Popup Notifikasi */}
             {errorMessage && (
                 <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50">
                     <div className="bg-white p-4 rounded shadow-lg max-w-sm w-full">
@@ -106,35 +134,8 @@ const SatelliteManager = ({
                                 Manual
                             </option>
                         </select>
-
-                        {sourceTLEType === "file" && !editTLESource && (
-                            <input
-                                type="file"
-                                className="file-input file-input-bordered file-input-sm w-full"
-                            />
-                        )}
-
-                        {sourceTLEType === "manual" && !editTLESource && (
-                            <div className="flex flex-col gap-2 border border-gray-300 rounded p-3">
-                                <input
-                                    type="text"
-                                    className="input input-bordered input-sm w-full"
-                                    placeholder="Satellite Name"
-                                />
-                                <input
-                                    type="text"
-                                    className="input input-bordered input-sm w-full"
-                                    placeholder="Line 1"
-                                />
-                                <input
-                                    type="text"
-                                    className="input input-bordered input-sm w-full"
-                                    placeholder="Line 2"
-                                />
-                            </div>
-                        )}
+                        {/* Bagian lain untuk file dan manual input */}
                     </div>
-
                     <div className="flex flex-col gap-2">
                         {sourceTLEType === "link" && (
                             <>
@@ -189,11 +190,6 @@ const SatelliteManager = ({
                                     </button>
                                 )}
                             </>
-                        )}
-                        {sourceTLEType !== "link" && !editTLESource && (
-                            <div className="text-gray-500 italic">
-                                No additional options for {sourceTLEType}
-                            </div>
                         )}
                     </div>
                 </div>
@@ -262,7 +258,6 @@ const SatelliteManager = ({
                             ))}
                         </select>
                     </div>
-
                     <div className="grid grid-cols-[100px_auto] gap-2 items-center">
                         <p className="text-sm text-left">Satellite name:</p>
                         <select
@@ -290,7 +285,6 @@ const SatelliteManager = ({
                         {epochTLEDate ? `TLE Epoch: ${epochTLEDate}` : "No TLE data loaded"}
                     </div>
                 </div>
-
                 <button
                     className="btn btn-primary btn-sm mt-2 w-full"
                     onClick={handleUpdateTLE}
