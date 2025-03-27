@@ -19,13 +19,29 @@ const SatelliteManager = ({
     epochTLEDate,
     setEpochTLEDate,
     setNotification,
-    fetchSatellitePositionForObserver, // Tambahkan ini
-    fetchSatellitePassesForObserver, // Tambahkan ini
+    fetchSatellitePositionForObserver,
+    fetchSatellitePassesForObserver,
     setTleUpdateTrigger,
 }) => {
     const [sourceTLEType, setSourceTLEType] = useState("link");
     const [isUpdating, setIsUpdating] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
+
+    const getDayDifference = () => {
+        if (!epochTLEDate) return 0;
+
+        const epochDate = new Date(epochTLEDate);
+        const currentDate = new Date(); // Gunakan waktu saat ini dari sistem
+
+        const timeDifference = currentDate - epochDate;
+        const dayDifference = timeDifference / (1000 * 60 * 60 * 24);
+
+        return dayDifference;
+    };
+
+    const isTLEOutdated = () => {
+        return getDayDifference() > 10;
+    };
 
     const onAddTLESource = async () => {
         console.log("onAddTLESource: Adding new TLE source:", newTLESource);
@@ -72,7 +88,6 @@ const SatelliteManager = ({
                         setTleUpdateTrigger((prev) => prev + 1);
                         console.log("Epoch TLE updated to:", newEpochTLEDate);
 
-                        // Panggil fungsi kalkulasi untuk memperbarui data di App
                         await fetchSatellitePositionForObserver();
                         await fetchSatellitePassesForObserver();
                     } else {
@@ -134,7 +149,6 @@ const SatelliteManager = ({
                                 Manual
                             </option>
                         </select>
-                        {/* Bagian lain untuk file dan manual input */}
                     </div>
                     <div className="flex flex-col gap-2">
                         {sourceTLEType === "link" && (
@@ -281,7 +295,9 @@ const SatelliteManager = ({
                             )}
                         </select>
                     </div>
-                    <div className="text-sm items-center">
+                    <div
+                        className={`text-sm items-center ${isTLEOutdated() ? "text-red-600" : ""}`}
+                    >
                         {epochTLEDate ? `TLE Epoch: ${epochTLEDate}` : "No TLE data loaded"}
                     </div>
                 </div>

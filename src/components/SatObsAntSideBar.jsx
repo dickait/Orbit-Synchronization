@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 const SatObsAntSideBar = ({
     ports,
@@ -25,9 +25,25 @@ const SatObsAntSideBar = ({
     setEpochTLEDate,
 }) => {
     const [isUpdating, setIsUpdating] = useState(false);
-    const [errorMessage, setLocalErrorMessage] = useState("");
+    const [localErrorMessage, setLocalErrorMessage] = useState("");
+    const [warningVisible, setWarningVisible] = useState(true); // State untuk mengontrol visibilitas peringatan
 
-    // Fungsi untuk toggle koneksi serial port
+    const getDayDifference = () => {
+        if (!epochTLEDate) return 0;
+
+        const epochDate = new Date(epochTLEDate);
+        const currentDate = new Date(); // Gunakan waktu saat ini dari sistem
+
+        const timeDifference = currentDate - epochDate;
+        const dayDifference = timeDifference / (1000 * 60 * 60 * 24);
+
+        return dayDifference;
+    };
+
+    const isTLEOutdated = () => {
+        return getDayDifference() > 10;
+    };
+
     const toggleConnection = async () => {
         setErrorMessage("");
         setIsConnecting(true);
@@ -51,7 +67,6 @@ const SatObsAntSideBar = ({
         selectedPortRef.current = e.target.value;
     };
 
-    // Fungsi untuk memperbarui TLE
     const handleUpdateTLE = async () => {
         if (!selectedTLESource) {
             setLocalErrorMessage("Please select a TLE source to update.");
@@ -90,9 +105,10 @@ const SatObsAntSideBar = ({
                         setEpochTLEDate(newEpochTLEDate);
                         console.log("Epoch TLE updated to:", newEpochTLEDate);
 
-                        // Panggil fungsi kalkulasi untuk memperbarui data di App
                         await fetchSatellitePositionForObserver();
                         await fetchSatellitePassesForObserver();
+
+                        setWarningVisible(true); // Reset peringatan agar muncul lagi jika TLE tetap outdated
                     } else {
                         setLocalErrorMessage("Failed to fetch updated Epoch TLE date.");
                     }
@@ -113,14 +129,23 @@ const SatObsAntSideBar = ({
         setLocalErrorMessage("");
     };
 
+    const dismissWarning = () => {
+        setWarningVisible(false); // Sembunyikan peringatan saat ini
+    };
+
+    useEffect(() => {
+        // Reset peringatan ke visible setiap kali selectedSatellite berubah
+        setWarningVisible(true);
+    }, [selectedSatellite]);
+
     return (
         <div className="p-4 flex flex-col gap-4">
             {/* Popup Error */}
-            {errorMessage && (
+            {localErrorMessage && (
                 <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50">
                     <div className="bg-white p-4 rounded shadow-lg max-w-sm w-full">
                         <h3 className="text-lg font-semibold text-red-600">Error</h3>
-                        <p className="text-sm mt-2">{errorMessage}</p>
+                        <p className="text-sm mt-2">{localErrorMessage}</p>
                         <button
                             className="btn btn-sm btn-primary mt-4 w-full"
                             onClick={closeErrorPopup}
@@ -240,8 +265,21 @@ const SatObsAntSideBar = ({
                         </option>
                     )}
                 </select>
-                <div className="text-xs mt-1">
-                    {epochTLEDate ? `TLE Epoch: ${epochTLEDate}` : "No TLE data loaded"}
+                <div className="flex flex-col">
+                    <div className={`text-xs mt-1 ${isTLEOutdated() ? "text-red-600" : ""}`}>
+                        {epochTLEDate ? `TLE Epoch: ${epochTLEDate}` : "No TLE data loaded"}
+                    </div>
+                    {isTLEOutdated() && selectedSatellite && warningVisible && (
+                        <div className="mt-1 text-xs text-red-600 bg-red-100 p-1 rounded flex items-center justify-between">
+                            <span>TLE is over 10 days old. Update recommended.</span>
+                            <button
+                                className="btn btn-xs btn-ghost text-red-600"
+                                onClick={dismissWarning}
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
 
