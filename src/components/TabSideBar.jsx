@@ -63,7 +63,13 @@ const TabsSidebar = ({
         {
             id: "tab2",
             label: "Satellite Pass",
-            content: <SatellitePasses passes={passes} selectedSatellite={selectedSatellite} />,
+            content: (
+                <SatellitePasses
+                    passes={passes}
+                    selectedSatellite={selectedSatellite}
+                    selectedObserver={selectedObserver}
+                />
+            ),
         },
     ];
 

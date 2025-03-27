@@ -728,6 +728,15 @@ function App() {
                 setTrackingMode={setTrackingMode}
                 epochTLE={epochTLEDate}
                 activeTab={activeTab}
+                tleSources={tleSources}
+                selectedTLESource={selectedTLESource}
+                setSelectedTLESource={setSelectedTLESource}
+                satellites={satellites}
+                setSelectedSatellite={setSelectedSatellite}
+                loadSatellitesFromSource={loadSatellitesFromSource}
+                fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
+                fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
+                setEpochTLEDate={setEpochTLEDate}
             />
             <TabsSidebar
                 passes={passes}
@@ -944,8 +953,8 @@ function App() {
                 setManualElevation={setManualElevation}
                 setNotification={setNotification}
                 setEpochTLEDate={setEpochTLEDate}
-                fetchSatellitePositionForObserver={fetchSatellitePositionForObserver} // Tambahkan ini
-                fetchSatellitePassesForObserver={fetchSatellitePassesForObserver} // Tambahkan ini
+                fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
+                fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
                 setTleUpdateTrigger={setTleUpdateTrigger}
             />
         </div>
