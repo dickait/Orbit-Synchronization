@@ -72,7 +72,7 @@ const NavBar = ({
     const [showTabs, setShowTabs] = useState(false);
 
     return (
-        <div className="fixed bottom-0 left-0 w-full flex flex-col z-50">
+        <div className="relative w-full flex flex-col z-50">
             <nav className="navbar bg-base-200 shadow-lg border-t border-gray-300 p-2">
                 <div className="flex flex-row items-center justify-between w-full">
                     <div className="flex justify-center w-4/12">
@@ -119,7 +119,7 @@ const NavBar = ({
             </nav>
 
             <div
-                className={`config-panel bg-base-100 shadow-lg border-t border-gray-300 transition-all duration-400 ease-in-out overflow-hidden z-40 ${
+                className={`config-panel absolute bottom-full left-0 w-full bg-base-100 shadow-lg border-t border-gray-300 transition-all duration-400 ease-in-out overflow-hidden z-40 ${
                     showTabs ? "h-[calc(33vh-4rem)] opacity-100" : "h-0 opacity-0"
                 }`}
             >
