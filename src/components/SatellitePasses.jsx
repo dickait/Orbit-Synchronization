@@ -19,8 +19,9 @@ const SatellitePasses = ({
     const [manualPasses, setManualPasses] = useState([]);
     const [isUpdating, setIsUpdating] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
+    const [successMessage, setSuccessMessage] = useState(""); // State baru untuk pesan sukses
     const [newEpochTLEDate, setNewEpochTLEDate] = useState("");
-    const [warningVisible, setWarningVisible] = useState(true); // State untuk mengontrol visibilitas peringatan
+    const [warningVisible, setWarningVisible] = useState(true);
 
     // Fungsi untuk mengambil epoch TLE berdasarkan satelit dan sumber
     const fetchEpochForManualSatellite = async (satellite, source) => {
@@ -98,12 +99,84 @@ const SatellitePasses = ({
         }
     };
 
+    // Fungsi untuk memformat passes ke dalam string
+    const formatPassesToString = (satellite, observer, tleDate, passList) => {
+        if (!satellite || !observer || !tleDate || !passList || passList.length === 0) {
+            return "No data available to copy.";
+        }
+
+        const passesByDate = {};
+        passList.forEach((pass) => {
+            const riseDate = new Date(pass.riseTime).toLocaleDateString("en-GB", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+            });
+            if (!passesByDate[riseDate]) {
+                passesByDate[riseDate] = [];
+            }
+            passesByDate[riseDate].push(pass);
+        });
+
+        let output = `${satellite} at ${observer}\n`;
+        output += `TLE Epoch: ${tleDate}\n\n`;
+
+        Object.keys(passesByDate).forEach((date) => {
+            output += `${date}\n`;
+            passesByDate[date].forEach((pass) => {
+                const riseTime = new Date(pass.riseTime).toISOString().split("T")[1].split(".")[0];
+                const setTime = new Date(pass.setTime).toISOString().split("T")[1].split(".")[0];
+                const maxElevation = pass.maxElevation.toFixed(2).replace(".", ",");
+                output += `${riseTime} - ${setTime} | ${maxElevation}°\n`;
+            });
+            output += "\n";
+        });
+
+        return output.trim();
+    };
+
+    // Fungsi untuk menyalin ke clipboard
+    const copyToClipboard = (mode) => {
+        let textToCopy;
+        if (mode === "current") {
+            textToCopy = formatPassesToString(
+                selectedSatellite,
+                selectedObserver,
+                epochTLEDate,
+                passes
+            );
+        } else if (mode === "manual") {
+            textToCopy = formatPassesToString(
+                manualSatellite,
+                manualObserver,
+                newEpochTLEDate,
+                manualPasses
+            );
+        }
+
+        navigator.clipboard
+            .writeText(textToCopy)
+            .then(() => {
+                console.log("Text copied to clipboard:", textToCopy);
+                setSuccessMessage("Data copied to clipboard!"); // Gunakan successMessage
+                setTimeout(() => setSuccessMessage(""), 3000); // Hilangkan pesan setelah 2 detik
+            })
+            .catch((error) => {
+                setErrorMessage(`Failed to copy to clipboard: ${error.message}`);
+            });
+    };
+
     const closeErrorPopup = () => {
         setErrorMessage("");
     };
 
+    const closeSuccessPopup = () => {
+        setSuccessMessage("");
+    };
+
     return (
         <div className="max-h-[80vh] overflow-y-auto p-4">
+            {/* Popup Error */}
             {errorMessage && (
                 <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50">
                     <div className="bg-white p-4 rounded shadow-lg max-w-sm w-full">
@@ -112,6 +185,22 @@ const SatellitePasses = ({
                         <button
                             className="btn btn-sm btn-primary mt-4 w-full"
                             onClick={closeErrorPopup}
+                        >
+                            Close
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Popup Success */}
+            {successMessage && (
+                <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50">
+                    <div className="bg-white p-4 rounded shadow-lg max-w-sm w-[300px]">
+                        <h3 className="text-md font-semibold text-green-500">Success</h3>
+                        <p className="text-sm mt-2">{successMessage}</p>
+                        <button
+                            className="btn btn-sm bg-green-500 mt-4 w-full text-white"
+                            onClick={closeSuccessPopup}
                         >
                             Close
                         </button>
@@ -217,6 +306,18 @@ const SatellitePasses = ({
                             )}
                         </tbody>
                     </table>
+                    <button
+                        className="btn bg-green-500 text-white btn-sm w-full mt-2"
+                        onClick={() => copyToClipboard("current")}
+                        disabled={
+                            !selectedSatellite ||
+                            !selectedObserver ||
+                            !passes ||
+                            passes.length === 0
+                        }
+                    >
+                        Copy to Clipboard
+                    </button>
                 </>
             )}
 
@@ -389,6 +490,18 @@ const SatellitePasses = ({
                                     ))}
                                 </tbody>
                             </table>
+                            <button
+                                className="btn bg-green-500 text-white btn-sm w-full mt-2"
+                                onClick={() => copyToClipboard("manual")}
+                                disabled={
+                                    !manualSatellite ||
+                                    !manualObserver ||
+                                    !manualPasses ||
+                                    manualPasses.length === 0
+                                }
+                            >
+                                Copy to Clipboard
+                            </button>
                         </>
                     )}
                 </div>
