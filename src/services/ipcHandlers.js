@@ -77,20 +77,56 @@ export const registerIpcHandlers = () => {
 
     ipcMain.handle(
         "getSatellitePassesForObserver",
-        async (event, satelliteName, observerName, sourceName = "CELESTRAK") => {
-            const satellites = await readTLEFromSource(sourceName);
-            const sat = satellites.find((sat) => sat.name === satelliteName);
-            const observer = await getObserverByName(observerName);
-            if (!sat || !observer) {
-                return { error: "Satellite or Observer not found" };
+        async (
+            event,
+            satelliteName,
+            observerName,
+            sourceName = "CELESTRAK",
+            startTime,
+            endTime
+        ) => {
+            try {
+                // Ambil data observer
+                const observer = await getObserverByName(observerName);
+                if (!observer) throw new Error("Observer not found");
+
+                // Ambil data TLE dari source
+                const satelliteData = await readTLEFromSource(sourceName); // Sesuaikan dengan implementasi Anda
+                const selectedSat = satelliteData.find((sat) => sat.name === satelliteName);
+                if (!selectedSat) throw new Error("Satellite not found");
+
+                // Konversi TLE ke satrec
+                const satrec = satellite.twoline2satrec(selectedSat.tle1, selectedSat.tle2);
+
+                // Tentukan waktu mulai dan akhir
+                const now = new Date();
+                const defaultStartTime = startTime ? new Date(startTime) : now;
+                const defaultEndTime = endTime
+                    ? new Date(endTime)
+                    : new Date(now.getTime() + 24 * 60 * 60 * 1000); // Default 1 hari ke depan
+                const timeStep = 60 * 1000; // 1 menit
+
+                if (
+                    isNaN(defaultStartTime.getTime()) ||
+                    isNaN(defaultEndTime.getTime()) ||
+                    defaultStartTime >= defaultEndTime
+                ) {
+                    throw new Error("Invalid start or end time");
+                }
+
+                // Hitung passes menggunakan fungsi dari satelliteService
+                const passes = getSatellitePassesForObserver(
+                    defaultStartTime,
+                    defaultEndTime,
+                    timeStep,
+                    satrec,
+                    observer
+                );
+
+                return passes;
+            } catch (error) {
+                return { error: error.message };
             }
-
-            const satrec = satellite.twoline2satrec(sat.tle1, sat.tle2);
-            const now = new Date();
-            const endTime = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-            const timeStep = 1000;
-
-            return getSatellitePassesForObserver(now, endTime, timeStep, satrec, observer);
         }
     );
 

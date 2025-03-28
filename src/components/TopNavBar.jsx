@@ -145,7 +145,7 @@ const TopNavBar = ({
                             isTLEOutdated() ? "text-red-600" : "text-gray-600"
                         }`}
                     >
-                        🔄 Epoch TLE: {epochTLE}
+                        🔄 TLE Epoch: {epochTLE}
                     </span>
                     {isTLEOutdated() && selectedSatellite && warningVisible && (
                         <div className="mt-1 text-xs text-red-600 bg-red-100 p-1 rounded flex items-center justify-between">

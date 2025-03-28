@@ -139,7 +139,7 @@ const SatObsAntSideBar = ({
     }, [selectedSatellite]);
 
     return (
-        <div className="p-4 flex flex-col gap-4">
+        <div className="p-4 flex flex-col gap-2">
             {/* Popup Error */}
             {localErrorMessage && (
                 <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50">

@@ -68,6 +68,12 @@ const TabsSidebar = ({
                     passes={passes}
                     selectedSatellite={selectedSatellite}
                     selectedObserver={selectedObserver}
+                    observers={observers}
+                    tleSources={tleSources}
+                    satellites={satellites}
+                    loadSatellitesFromSource={loadSatellitesFromSource}
+                    fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
+                    epochTLEDate={epochTLEDate}
                 />
             ),
         },

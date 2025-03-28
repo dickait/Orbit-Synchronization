@@ -350,16 +350,20 @@ function App() {
     const fetchSatellitePassesForObserver = async () => {
         if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
         try {
+            const now = new Date();
+            const endTime = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 1 hari ke depan
             const passes = await window.electronAPI.getSatellitePassesForObserver(
                 selectedSatellite,
                 selectedObserver,
-                selectedTLESource
+                selectedTLESource,
+                now.toISOString(), // Default startTime
+                endTime.toISOString() // Default endTime
             );
             if (passes.error) {
                 setErrorMessage(`Error fetching satellite passes: ${passes.error}`);
             } else {
                 setPasses(passes);
-                console.log("Updated satellite passes:", passes); // Tambahkan log
+                console.log("Updated satellite passes:", passes);
             }
         } catch (error) {
             setErrorMessage(`Error fetching satellite passes: ${error.message}`);
@@ -824,7 +828,7 @@ function App() {
                     <div className="card bg-base-100 shadow-xl">
                         <div className="card-body">
                             {errorMessage && <p className="text-error">{errorMessage}</p>}
-                            <SatellitePasses passes={passes} />
+                            {/* <SatellitePasses passes={passes} /> */}
                         </div>
                     </div>
                 </div>
