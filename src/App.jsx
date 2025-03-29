@@ -34,6 +34,7 @@ function App() {
     const [isInRange, setIsInRange] = useState(false);
     const [preparedPass, setPreparedPass] = useState(false);
     const [epochTLEDate, setEpochTLEDate] = useState("");
+    const [orbitPositions, setOrbitPositions] = useState([]);
 
     const [satellites, setSatellites] = useState([]);
     const [tleSources, setTLESources] = useState([]);
@@ -347,6 +348,28 @@ function App() {
         }
     };
 
+    // Tambahkan fungsi untuk mengambil posisi orbit
+    const fetchSatelliteOrbitPositionsForObserver = async () => {
+        if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
+        try {
+            const now = new Date();
+            const positions = await window.electronAPI.getSatelliteOrbitPositionsForObserver(
+                selectedSatellite,
+                selectedObserver,
+                selectedTLESource,
+                now.toISOString()
+            );
+            if (positions.error) {
+                setErrorMessage(`Error fetching orbit positions: ${positions.error}`);
+            } else {
+                setOrbitPositions(positions);
+                console.log("Updated orbit positions:", positions);
+            }
+        } catch (error) {
+            setErrorMessage(`Error fetching orbit positions: ${error.message}`);
+        }
+    };
+
     const fetchSatellitePassesForObserver = async () => {
         if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
         try {
@@ -457,6 +480,7 @@ function App() {
         if (!isLoading) {
             fetchSatellitePositionForObserver();
             fetchSatellitePassesForObserver();
+            fetchSatelliteOrbitPositionsForObserver();
             fetchEpochTLEDate();
         }
     }, [selectedSatellite, selectedObserver, selectedTLESource, isLoading, tleUpdateTrigger]);
@@ -704,6 +728,7 @@ function App() {
                         observers={observers}
                         satellitePosition={satellitePositionRef.current}
                         passes={passes}
+                        orbitPositions={orbitPositions}
                     />
                     <TabsSidebar
                         passes={passes}

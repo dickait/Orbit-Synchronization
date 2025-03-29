@@ -20,6 +20,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
             observerName,
             sourceName || "CELESTRAK"
         ),
+    getSatelliteOrbitPositionsForObserver: (satelliteName, observerName, sourceName, startTime) =>
+        ipcRenderer.invoke(
+            "getSatelliteOrbitPositionsForObserver",
+            satelliteName,
+            observerName,
+            sourceName,
+            startTime
+        ),
     getSatellitePassesForObserver: (satelliteName, observerName, sourceName, startTime, endTime) =>
         ipcRenderer.invoke(
             "getSatellitePassesForObserver",

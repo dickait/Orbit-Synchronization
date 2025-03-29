@@ -112,6 +112,60 @@ export function getSatellitePositionForObserver(satrec, observer) {
     };
 }
 
+/**
+ * Menghitung posisi orbit satelit selama satu periode orbit relatif ke observer.
+ * @param {Object} satrec - Satelit TLE yang telah dikonversi ke format satrec.
+ * @param {Object} observer - Lokasi observer (latitude, longitude, altitude).
+ * @param {Date} startTime - Waktu mulai perhitungan.
+ * @param {number} timeStep - Langkah waktu dalam milidetik (misalnya, 10000 untuk 10 detik).
+ * @returns {Array} - Array posisi satelit (latitude, longitude, altitude, azimuth, elevation, range).
+ */
+export function getSatelliteOrbitPositionsForObserver(satrec, observer, startTime, timeStep) {
+    const observerGd = {
+        latitude: satellite.degreesToRadians(observer.latitude),
+        longitude: satellite.degreesToRadians(observer.longitude),
+        height: observer.altitude / 1000, // Convert meter to km
+    };
+
+    // Hitung mean motion (revolusi per hari)
+    const meanMotion = satrec.no * (1440 / (2 * Math.PI)); // Konversi radian/menit ke rev/day
+    const orbitalPeriodMinutes = 1440 / meanMotion; // Periode orbit dalam menit (1440 menit = 1 hari)
+    const orbitalPeriodSeconds = orbitalPeriodMinutes * 60; // Konversi ke detik
+    console.log("Orbital Period (seconds):", orbitalPeriodSeconds);
+    const endTime = new Date(startTime.getTime() + orbitalPeriodSeconds * 1000); // Waktu akhir = startTime + 1 periode orbit
+    console.log("End Time:", endTime.toISOString());
+
+    const orbitPositions = [];
+
+    for (let t = startTime.getTime(); t <= endTime.getTime(); t += timeStep) {
+        const time = new Date(t);
+        time.setMilliseconds(0); // Reset milidetik untuk konsistensi
+
+        const positionAndVelocity = satellite.propagate(satrec, time);
+        if (!positionAndVelocity.position) {
+            console.error(`Failed to compute position at ${time.toISOString()}`);
+            continue;
+        }
+
+        const gmst = satellite.gstime(time);
+        const geodetic = satellite.eciToGeodetic(positionAndVelocity.position, gmst);
+        const positionEcf = satellite.eciToEcf(positionAndVelocity.position, gmst);
+        const lookAngles = satellite.ecfToLookAngles(observerGd, positionEcf);
+
+        orbitPositions.push({
+            time: time.toISOString(),
+            satelliteLatitude: satellite.degreesLat(geodetic.latitude),
+            satelliteLongitude: satellite.degreesLong(geodetic.longitude),
+            satelliteAltitude: geodetic.height * 1000, // Convert km to meter
+            azimuth: satellite.radiansToDegrees(lookAngles.azimuth),
+            elevation: satellite.radiansToDegrees(lookAngles.elevation),
+            range: lookAngles.rangeSat * 1000, // Convert km to meter
+        });
+    }
+
+    return orbitPositions;
+}
+
 // Service untuk menghitung pass satelit relatif ke observer
 export function getSatellitePassesForObserver(startTime, endTime, timeStep, satrec, observer) {
     const observerGd = {
