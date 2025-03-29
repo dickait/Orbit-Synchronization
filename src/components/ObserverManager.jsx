@@ -67,7 +67,7 @@ const ObserverManager = ({
                 </div>
                 <div className="mt-2 flex gap-2">
                     <button
-                        className="btn btn-primary btn-sm flex-1"
+                        className="btn bg-blue-500 text-white btn-sm flex-1"
                         onClick={(e) => {
                             e.stopPropagation();
                             editObserver ? handleUpdateObserver() : handleAddObserver();

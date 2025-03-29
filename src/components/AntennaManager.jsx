@@ -106,7 +106,7 @@ const AntennaManager = ({
                 </select>
                 <div className="flex gap-2">
                     <button
-                        className="btn btn-primary btn-sm flex-1"
+                        className="btn bg-blue-500 text-white btn-sm flex-1"
                         onClick={toggleConnection}
                         disabled={isConnecting}
                     >
@@ -175,7 +175,7 @@ const AntennaManager = ({
                         </div>
                         {isConnected ? (
                             <button
-                                className="btn btn-primary btn-sm w-full mt-2"
+                                className="btn bg-blue-500 text-white btn-sm w-full mt-2"
                                 onClick={handleSendCommand}
                             >
                                 Send Command

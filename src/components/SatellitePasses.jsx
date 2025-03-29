@@ -107,15 +107,18 @@ const SatellitePasses = ({
 
         const passesByDate = {};
         passList.forEach((pass) => {
-            const riseDate = new Date(pass.riseTime).toLocaleDateString("en-GB", {
+            // Pastikan semua waktu dalam UTC
+            const riseDateUTC = new Date(pass.riseTime).toLocaleDateString("en-GB", {
+                timeZone: "UTC",
                 day: "2-digit",
                 month: "short",
                 year: "numeric",
             });
-            if (!passesByDate[riseDate]) {
-                passesByDate[riseDate] = [];
+
+            if (!passesByDate[riseDateUTC]) {
+                passesByDate[riseDateUTC] = [];
             }
-            passesByDate[riseDate].push(pass);
+            passesByDate[riseDateUTC].push(pass);
         });
 
         let output = `${satellite} at ${observer}\n`;
@@ -175,7 +178,7 @@ const SatellitePasses = ({
     };
 
     return (
-        <div className="max-h-[80vh] overflow-y-auto p-4">
+        <div className="max-h-[75vh] overflow-y-auto p-4">
             {/* Popup Error */}
             {errorMessage && (
                 <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50">

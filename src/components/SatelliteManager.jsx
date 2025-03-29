@@ -119,7 +119,7 @@ const SatelliteManager = ({
                         <h3 className="text-lg font-semibold text-red-600">Error</h3>
                         <p className="text-sm mt-2">{errorMessage}</p>
                         <button
-                            className="btn btn-sm btn-primary mt-4 w-full"
+                            className="btn btn-sm bg-blue-500 text-white mt-4 w-full"
                             onClick={closeErrorPopup}
                         >
                             Close
@@ -175,7 +175,7 @@ const SatelliteManager = ({
                                 {editTLESource ? (
                                     <div className="grid grid-cols-2 gap-2">
                                         <button
-                                            className="btn btn-primary btn-sm"
+                                            className="btn bg-blue-500 text-white btn-sm"
                                             onClick={() => {
                                                 if (selectedTLESource) {
                                                     handleUpdateTLESource(selectedTLESource);
@@ -197,7 +197,7 @@ const SatelliteManager = ({
                                     </div>
                                 ) : (
                                     <button
-                                        className="btn btn-primary btn-sm w-full"
+                                        className="btn bg-blue-500 text-white btn-sm w-full"
                                         onClick={onAddTLESource}
                                     >
                                         Save
@@ -302,7 +302,7 @@ const SatelliteManager = ({
                     </div>
                 </div>
                 <button
-                    className="btn btn-primary btn-sm mt-2 w-full"
+                    className="btn bg-blue-500 text-white btn-sm mt-2 w-full"
                     onClick={handleUpdateTLE}
                     disabled={isUpdating}
                 >

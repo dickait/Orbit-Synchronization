@@ -86,7 +86,7 @@ const TabsSidebar = ({
     return (
         <div>
             <div
-                className={`fixed top-1/2 right-0 h-[90vh] transform -translate-y-1/2 transition-all duration-300 ease-in-out flex flex-col gap-y-20 z-50 ${
+                className={`fixed top-1/2 right-0 h-[82vh] transform -translate-y-1/2 transition-all duration-300 ease-in-out flex flex-col gap-y-20 z-50 ${
                     activeTab ? "right-86" : "right-0"
                 }`}
             >
@@ -95,7 +95,7 @@ const TabsSidebar = ({
                         key={tab.id}
                         onClick={() => toggleTab(tab.id)}
                         className={`btn btn-sm border-black-300 z-50 rotate-270 origin-bottom-right transition-all duration-300 ease-in-out 
-            ${activeTab === tab.id ? "btn-neutral" : "bg-blue-500"} text-white py-2 px-4`}
+            ${activeTab === tab.id ? "btn-warning" : "bg-blue-500"} text-white py-2 px-4`}
                     >
                         <span>{tab.label}</span>
                     </button>
@@ -103,7 +103,7 @@ const TabsSidebar = ({
             </div>
 
             <div
-                className={`fixed top-10 right-0 h-[90vh] w-86 bg-base-100 border border-gray-300 rounded transition-transform duration-300 ease-in-out z-40 ${
+                className={`fixed top-10 right-0 h-[82vh] w-86 bg-base-100 border border-gray-300 rounded transition-transform duration-300 ease-in-out z-40 ${
                     activeTab ? "translate-x-0" : "translate-x-full"
                 }`}
             >

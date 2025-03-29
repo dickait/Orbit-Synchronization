@@ -120,7 +120,7 @@ const NavBar = ({
 
             <div
                 className={`config-panel bg-base-100 shadow-lg border-t border-gray-300 transition-all duration-300 ease-in-out overflow-hidden z-40 ${
-                    showTabs ? "h-58 opacity-100" : "max-h-0 opacity-0"
+                    showTabs ? "h-58 opacity-100" : "h-0 opacity-0"
                 }`}
             >
                 <div className="tabs tabs-border">
@@ -197,10 +197,10 @@ const NavBar = ({
                         />
                     </div>
 
-                    <input type="radio" name="config_tabs" className="tab" aria-label="Settings" />
+                    <input type="radio" name="config_tabs" className="tab" aria-label="Setting" />
                     <div className="tab-content bg-base-100 p-4 rounded-lg">
-                        <h3 className="text-lg font-bold">Settings</h3>
-                        <p>Settings content goes here.</p>
+                        <h3 className="text-lg font-bold">Setting</h3>
+                        <p>Setting content goes here.</p>
                     </div>
                 </div>
             </div>
