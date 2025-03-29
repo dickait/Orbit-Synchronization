@@ -58,6 +58,16 @@ function App() {
     const satellitePositionRef = useRef(null);
     const selectedPortRef = useRef("");
 
+    // Tambahkan state untuk toggle tab
+    const [showTabs, setShowTabs] = useState(false);
+
+    const handleToggleTabs = () => {
+        setShowTabs((prev) => {
+            console.log("showTabs akan menjadi:", !prev);
+            return !prev;
+        });
+    };
+
     // Fungsi untuk memformat waktu UTC
     function formatUTC(date) {
         return date.toISOString().replace("T", " ").replace("Z", "").split(".")[0] + " UTC";
@@ -663,7 +673,7 @@ function App() {
 
     return (
         <div className="flex flex-col h-screen">
-            {/* Bagian Navbar Atas: TopNavBar akan mengisi ruang yang tetap */}
+            {/* Bagian Navbar Atas: TopNavBar dengan tinggi tetap */}
             <TopNavBar
                 currentTime={currentTime}
                 epochTLE={epochTLEDate}
@@ -684,109 +694,114 @@ function App() {
                 fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
                 setEpochTLEDate={setEpochTLEDate}
             />
-            {/* Bagian Globe: WorldWindSetup akan mengisi ruang yang tersisa */}
-            <div className="flex-1">
-                <WorldWindSetup
-                    selectedSatellite={selectedSatellite}
-                    selectedObserver={selectedObserver}
-                    observers={observers}
+
+            {/* Main Content Area */}
+            <div className="flex-1 flex flex-col overflow-hidden">
+                <div className="flex-1 relative overflow-hidden">
+                    <WorldWindSetup
+                        selectedSatellite={selectedSatellite}
+                        selectedObserver={selectedObserver}
+                        observers={observers}
+                        satellitePosition={satellitePositionRef.current}
+                        passes={passes}
+                    />
+                    <TabsSidebar
+                        passes={passes}
+                        selectedSatellite={selectedSatellite}
+                        activeTab={activeTab}
+                        setActiveTab={setActiveTab}
+                        ports={ports}
+                        selectedPortRef={selectedPortRef}
+                        isConnected={isConnected}
+                        setIsConnected={setIsConnected}
+                        isConnecting={isConnecting}
+                        setIsConnecting={setIsConnecting}
+                        setErrorMessage={setErrorMessage}
+                        observers={observers}
+                        selectedObserver={selectedObserver}
+                        setSelectedObserver={setSelectedObserver}
+                        tleSources={tleSources}
+                        selectedTLESource={selectedTLESource}
+                        setSelectedTLESource={setSelectedTLESource}
+                        satellites={satellites}
+                        setSatellites={setSatellites}
+                        loadSatellitesFromSource={loadSatellitesFromSource}
+                        setSelectedSatellite={setSelectedSatellite}
+                        epochTLEDate={epochTLEDate}
+                        fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
+                        fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
+                        setEpochTLEDate={setEpochTLEDate}
+                    />
+                </div>
+
+                {/* Navbar Bawah menggunakan NavBar.jsx */}
+                <NavBar
+                    currentAzimuth={currentAzimuth}
+                    currentElevation={currentElevation}
+                    trackingMode={trackingMode}
+                    satellitePositionRef={satellitePositionRef}
+                    manualAzimuth={manualAzimuth}
+                    manualElevation={manualElevation}
+                    isConnected={isConnected}
+                    preparedPass={preparedPass}
+                    preparedAzimuth={preparedAzimuth}
+                    preparedElevation={preparedElevation}
+                    isInRange={isInRange}
+                    commandSent={commandSent}
                     satellitePosition={satellitePositionRef.current}
-                    passes={passes}
+                    nextPass={nextPass}
+                    timeToAOS={timeToAOS}
+                    timeToLOS={timeToLOS}
+                    selectedObserver={selectedObserver}
+                    setSelectedObserver={setSelectedObserver}
+                    selectedSatellite={selectedSatellite}
+                    setSelectedSatellite={setSelectedSatellite}
+                    observers={observers}
+                    newObserver={newObserver}
+                    setNewObserver={setNewObserver}
+                    editObserver={editObserver}
+                    setEditObserver={setEditObserver}
+                    handleAddObserver={handleAddObserver}
+                    handleUpdateObserver={handleUpdateObserver}
+                    handleEditObserver={handleEditObserver}
+                    handleDeleteObserver={handleDeleteObserver}
+                    satellites={satellites}
+                    tleSources={tleSources}
+                    newTLESource={newTLESource}
+                    setNewTLESource={setNewTLESource}
+                    editTLESource={editTLESource}
+                    setEditTLESource={setEditTLESource}
+                    selectedTLESource={selectedTLESource}
+                    setSelectedTLESource={setSelectedTLESource}
+                    handleAddTLESource={handleAddTLESource}
+                    handleUpdateTLESource={handleUpdateTLESource}
+                    handleEditTLESource={handleEditTLESource}
+                    handleDeleteTLESource={handleDeleteTLESource}
+                    loadSatellitesFromSource={loadSatellitesFromSource}
+                    notification={notification}
+                    epochTLEDate={epochTLEDate}
+                    ports={ports}
+                    selectedPortRef={selectedPortRef}
+                    setIsConnected={setIsConnected}
+                    isConnecting={isConnecting}
+                    setIsConnecting={setIsConnecting}
+                    setErrorMessage={setErrorMessage}
+                    setTrackingMode={setTrackingMode}
+                    sendCommandManual={sendCommandManual}
+                    setCommandSent={setCommandSent}
+                    setManualAzimuth={setManualAzimuth}
+                    setManualElevation={setManualElevation}
+                    handleUpdateTLE={async () => {
+                        // Implementasi handleUpdateTLE jika diperlukan
+                        setTleUpdateTrigger((prev) => prev + 1);
+                    }}
+                    setNotification={setNotification}
+                    setEpochTLEDate={setEpochTLEDate}
+                    fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
+                    fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
+                    setTleUpdateTrigger={setTleUpdateTrigger}
                 />
             </div>
-            {/* Bagian Sidebar: TabsSidebar akan mengisi ruang yang tetap */}
-            <TabsSidebar
-                passes={passes}
-                selectedSatellite={selectedSatellite}
-                activeTab={activeTab}
-                setActiveTab={setActiveTab}
-                ports={ports}
-                selectedPortRef={selectedPortRef}
-                isConnected={isConnected}
-                setIsConnected={setIsConnected}
-                isConnecting={isConnecting}
-                setIsConnecting={setIsConnecting}
-                setErrorMessage={setErrorMessage}
-                observers={observers}
-                selectedObserver={selectedObserver}
-                setSelectedObserver={setSelectedObserver}
-                tleSources={tleSources}
-                selectedTLESource={selectedTLESource}
-                setSelectedTLESource={setSelectedTLESource}
-                satellites={satellites}
-                setSatellites={setSatellites}
-                loadSatellitesFromSource={loadSatellitesFromSource}
-                setSelectedSatellite={setSelectedSatellite}
-                epochTLEDate={epochTLEDate}
-                fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
-                fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
-                setEpochTLEDate={setEpochTLEDate}
-            />
-
-            {/* Bagian Navbar: diberi tinggi tetap h-16*/}
-            <NavBar
-                currentAzimuth={currentAzimuth}
-                currentElevation={currentElevation}
-                trackingMode={trackingMode}
-                satellitePositionRef={satellitePositionRef}
-                manualAzimuth={manualAzimuth}
-                manualElevation={manualElevation}
-                isConnected={isConnected}
-                preparedPass={preparedPass}
-                preparedAzimuth={preparedAzimuth}
-                preparedElevation={preparedElevation}
-                isInRange={isInRange}
-                commandSent={commandSent}
-                satellitePosition={satellitePositionRef.current}
-                nextPass={nextPass}
-                timeToAOS={timeToAOS}
-                timeToLOS={timeToLOS}
-                selectedObserver={selectedObserver}
-                setSelectedObserver={setSelectedObserver}
-                selectedSatellite={selectedSatellite}
-                setSelectedSatellite={setSelectedSatellite}
-                observers={observers}
-                newObserver={newObserver}
-                setNewObserver={setNewObserver}
-                editObserver={editObserver}
-                setEditObserver={setEditObserver}
-                handleAddObserver={handleAddObserver}
-                handleUpdateObserver={handleUpdateObserver}
-                handleEditObserver={handleEditObserver}
-                handleDeleteObserver={handleDeleteObserver}
-                satellites={satellites}
-                tleSources={tleSources}
-                newTLESource={newTLESource}
-                setNewTLESource={setNewTLESource}
-                editTLESource={editTLESource}
-                setEditTLESource={setEditTLESource}
-                selectedTLESource={selectedTLESource}
-                setSelectedTLESource={setSelectedTLESource}
-                handleAddTLESource={handleAddTLESource}
-                handleUpdateTLESource={handleUpdateTLESource}
-                handleEditTLESource={handleEditTLESource}
-                handleDeleteTLESource={handleDeleteTLESource}
-                loadSatellitesFromSource={loadSatellitesFromSource}
-                notification={notification}
-                epochTLEDate={epochTLEDate}
-                ports={ports}
-                selectedPortRef={selectedPortRef}
-                setIsConnected={setIsConnected}
-                isConnecting={isConnecting}
-                setIsConnecting={setIsConnecting}
-                setErrorMessage={setErrorMessage}
-                setTrackingMode={setTrackingMode}
-                sendCommandManual={sendCommandManual}
-                setCommandSent={setCommandSent}
-                setManualAzimuth={setManualAzimuth}
-                setManualElevation={setManualElevation}
-                handleUpdateTLE={() => setTleUpdateTrigger((prev) => prev + 1)} // Example implementation
-                setNotification={setNotification}
-                setEpochTLEDate={setEpochTLEDate}
-                fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
-                fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
-                setTleUpdateTrigger={setTleUpdateTrigger}
-            />
         </div>
     );
 }
