@@ -36,6 +36,9 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
     satelliteLayerRef.current = satelliteLayer;
     wwd.addLayer(satelliteLayer);
 
+    // Set default view to middle of Indonesia
+    wwd.goTo(new WorldWind.Position(-2.5, 118, 20000000));
+
     wwd.redraw();
   }, []);
 
@@ -131,7 +134,7 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
   }, []);
 
   return (
-    <canvas id="globeCanvas" style={{ width: "100%", height: "100vh", display: "block" }}>
+    <canvas id="globeCanvas" style={{ width: "100%", height: "100%", display: "block" }}>
       Browser Anda tidak mendukung HTML5 Canvas.
     </canvas>
   );
