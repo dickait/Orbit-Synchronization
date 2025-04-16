@@ -7,7 +7,7 @@ import WorldWindSetup from "./components/WorldWindSetup";
 function App() {
   // State untuk UI
   const [currentTime, setCurrentTime] = useState(formatUTC(new Date()));
-  const [selectedObserver, setSelectedObserver] = useState("Jakarta");
+  const [selectedObserver, setSelectedObserver] = useState(null);
   const [ports, setPorts] = useState([]);
   const [isConnected, setIsConnected] = useState(false);
   const [isConnecting, setIsConnecting] = useState(false);
@@ -41,7 +41,7 @@ function App() {
   const [newTLESource, setNewTLESource] = useState({ name: "", url: "" });
   const [editTLESource, setEditTLESource] = useState(null);
   const [selectedTLESource, setSelectedTLESource] = useState("");
-  const [selectedSatellite, setSelectedSatellite] = useState("LAPAN-A3");
+  const [selectedSatellite, setSelectedSatellite] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [tleUpdateTrigger, setTleUpdateTrigger] = useState(0);
 
@@ -322,7 +322,7 @@ function App() {
         setErrorMessage(`Error fetching satellite position: ${position.error}`);
       } else {
         satellitePositionRef.current = position;
-        console.log("Updated satellite position:", position);
+        // console.log("Updated satellite position:", position);
       }
     } catch (error) {
       setErrorMessage(`Error fetching satellite position: ${error.message}`);

@@ -2,19 +2,22 @@ import React, { useEffect, useRef } from "react";
 import WorldWind from "worldwindjs";
 
 const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }) => {
-  const wwdRef = useRef(null); // Ref untuk menyimpan instance WorldWindow
-  const orbitLayerRef = useRef(null); // Ref untuk layer orbit
-  const satelliteLayerRef = useRef(null); // Ref untuk layer posisi satelit
+  const wwdRef = useRef(null);
+  const orbitLayerRef = useRef(null);
+  const satelliteLayerRef = useRef(null);
 
+  // Inisialisasi WorldWind
   useEffect(() => {
-    // Set base URL untuk resource WorldWind
-    WorldWind.configuration.baseUrl = "./worldwind/";
+    const canvas = document.getElementById("globeCanvas");
+    if (!canvas.getContext("webgl")) {
+      console.error("WebGL is not supported in this browser.");
+      return;
+    }
 
-    // Inisialisasi WorldWindow dengan canvas id "globeCanvas"
+    WorldWind.configuration.baseUrl = "./worldwind/";
     const wwd = new WorldWind.WorldWindow("globeCanvas");
     wwdRef.current = wwd;
 
-    // Definisikan layer dasar yang akan ditambahkan
     const layers = [
       new WorldWind.StarFieldLayer(),
       new WorldWind.AtmosphereLayer(),
@@ -23,111 +26,112 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
       new WorldWind.CoordinatesDisplayLayer(wwd),
       new WorldWind.ViewControlsLayer(wwd),
     ];
-
-    // Tambahkan setiap layer ke WorldWindow
     layers.forEach((layer) => wwd.addLayer(layer));
 
-    // Inisialisasi layer untuk orbit
     const orbitLayer = new WorldWind.RenderableLayer("Satellite Orbit");
     orbitLayerRef.current = orbitLayer;
     wwd.addLayer(orbitLayer);
 
-    // Inisialisasi layer untuk posisi satelit saat ini
     const satelliteLayer = new WorldWind.RenderableLayer("Satellite Position");
     satelliteLayerRef.current = satelliteLayer;
     wwd.addLayer(satelliteLayer);
 
-    // Redraw globe setelah inisialisasi
     wwd.redraw();
+  }, []);
 
-    return () => {
-      // Cleanup tidak diperlukan secara eksplisit
-    };
-  }, []); // Hanya dijalankan sekali saat mount
-
+  // Update jalur orbit
   useEffect(() => {
-    if (!wwdRef.current || !orbitLayerRef.current || !satelliteLayerRef.current) return;
+    if (!wwdRef.current || !orbitLayerRef.current) return;
 
-    const wwd = wwdRef.current;
     const orbitLayer = orbitLayerRef.current;
+    const wwd = wwdRef.current;
 
-    // Bersihkan renderable orbit sebelumnya
     orbitLayer.removeAllRenderables();
 
     if (orbitPositions && orbitPositions.length > 0) {
-      // Buat array posisi untuk Path orbit
-      const positions = orbitPositions.map(
-        (pos) =>
-          new WorldWind.Position(
-            pos.satelliteLatitude,
-            pos.satelliteLongitude,
-            pos.satelliteAltitude // Altitude dalam meter
-          )
-      );
+      const positions = orbitPositions.map((pos) => new WorldWind.Position(pos.satelliteLatitude, pos.satelliteLongitude, pos.satelliteAltitude));
 
-      // Buat Path untuk orbit
       const orbitPath = new WorldWind.Path(positions, null);
-      orbitPath.altitudeMode = WorldWind.ABSOLUTE; // Gunakan ABSOLUTE untuk orbit geosentris
+      orbitPath.altitudeMode = WorldWind.ABSOLUTE;
       orbitPath.extrude = false;
       orbitPath.useSurfaceShapeFor2D = false;
 
-      // Atur atribut tampilan orbit
       const pathAttributes = new WorldWind.ShapeAttributes(null);
       pathAttributes.outlineColor = WorldWind.Color.RED;
       pathAttributes.outlineWidth = 2.0;
       orbitPath.attributes = pathAttributes;
 
-      // Tambahkan Path ke layer orbit
       orbitLayer.addRenderable(orbitPath);
 
-      // Fokus ke posisi pertama di orbit
       if (positions.length > 0) {
-        wwd.goTo(
-          new WorldWind.Position(
-            positions[0].latitude,
-            positions[0].longitude,
-            20000000 // Zoom out lebih jauh untuk melihat orbit penuh
-          )
-        );
+        wwd.goTo(new WorldWind.Position(positions[0].latitude, positions[0].longitude, 20000000));
       }
     }
 
     wwd.redraw();
-  }, [selectedSatellite, orbitPositions]); // Update saat satellite atau orbitPositions berubah
+  }, [selectedSatellite, orbitPositions]);
 
+  // Update posisi satelit
   useEffect(() => {
     if (!satelliteLayerRef.current || !satellitePosition) return;
 
-    const wwd = wwdRef.current;
     const satelliteLayer = satelliteLayerRef.current;
+    const wwd = wwdRef.current;
 
-    // Bersihkan posisi satelit sebelumnya
     satelliteLayer.removeAllRenderables();
 
-    // Buat Placemark untuk posisi satelit saat ini dari satellitePosition
-    const position = new WorldWind.Position(
-      satellitePosition.satelliteLatitude,
-      satellitePosition.satelliteLongitude,
-      satellitePosition.satelliteAltitude * 1000 // Konversi ke meter
-    );
+    if (satellitePosition.satelliteLatitude == null || satellitePosition.satelliteLongitude == null || satellitePosition.satelliteAltitude == null) {
+      console.warn("Invalid satellitePosition:", satellitePosition);
+      return;
+    }
+
+    const position = new WorldWind.Position(satellitePosition.satelliteLatitude, satellitePosition.satelliteLongitude, satellitePosition.satelliteAltitude * 1000);
 
     const placemarkAttributes = new WorldWind.PlacemarkAttributes(null);
     placemarkAttributes.imageSource = `${WorldWind.configuration.baseUrl}images/LAPAN-A3.png`;
-    placemarkAttributes.imageScale = 0.5;
+    placemarkAttributes.imageScale = 1.0;
 
     const placemark = new WorldWind.Placemark(position, null, placemarkAttributes);
-    placemark.altitudeMode = WorldWind.RELATIVE_TO_GROUND; // Gunakan RELATIVE_TO_GROUND untuk posisi satelit
-    placemark.label = selectedSatellite; // Tampilkan nama satelit sebagai label
+    placemark.altitudeMode = WorldWind.ABSOLUTE;
+    placemark.label = selectedSatellite || "Satellite";
 
-    // Tambahkan Placemark ke layer satelit
     satelliteLayer.addRenderable(placemark);
-
-    // Redraw globe untuk memperbarui posisi
     wwd.redraw();
-  }, [satellitePosition]); // Update saat satellitePosition berubah
+  }, [satellitePosition, selectedSatellite]);
+
+  // 🎯 Fokus saat placemark diklik
+  useEffect(() => {
+    const canvas = document.getElementById("globeCanvas");
+    if (!canvas || !wwdRef.current) return;
+
+    const handleClick = (event) => {
+      const x = event.clientX;
+      const y = event.clientY;
+
+      const pickList = wwdRef.current.pick(wwdRef.current.canvasCoordinates(x, y));
+      if (pickList.objects && pickList.objects.length > 0) {
+        const pickedObject = pickList.objects.find((obj) => obj.userObject instanceof WorldWind.Placemark);
+        if (pickedObject) {
+          const placemark = pickedObject.userObject;
+          const pos = placemark.position;
+
+          console.log("🛰️ Placemark clicked:", placemark.label, pos);
+
+          wwdRef.current.goTo(new WorldWind.Position(pos.latitude, pos.longitude, 20000000));
+          wwdRef.current.redraw();
+        }
+      }
+    };
+
+    canvas.addEventListener("click", handleClick);
+
+    return () => {
+      canvas.removeEventListener("click", handleClick);
+    };
+  }, []);
 
   return (
-    <canvas id="globeCanvas" style={{ width: "100%", height: "100%" }}>
+    <canvas id="globeCanvas" style={{ width: "100%", height: "100vh", display: "block" }}>
       Browser Anda tidak mendukung HTML5 Canvas.
     </canvas>
   );
