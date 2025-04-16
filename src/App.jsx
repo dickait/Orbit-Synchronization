@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import NavBar from "./components/NavBar";
 import TabsSidebar from "./components/TabSideBar";
 import TopNavBar from "./components/TopNavBar";
-import WorldWindSetup from "./components/WorldWindSetup";
+// import WorldWindSetup from "./components/WorldWindSetup";
+import OpenLayersSetup from "./components/OpenLayersSetup";
 
 function App() {
   // State untuk UI
@@ -649,32 +650,32 @@ function App() {
 
   return (
     <div className="flex flex-col h-screen">
-      {/* Bagian Navbar Atas: TopNavBar dengan tinggi tetap */}
-      <TopNavBar
-        currentTime={currentTime}
-        epochTLE={epochTLEDate}
-        timeToAOS={timeToAOS}
-        timeToLOS={timeToLOS}
-        selectedSatellite={selectedSatellite}
-        selectedObserver={selectedObserver}
-        trackingMode={trackingMode}
-        setTrackingMode={setTrackingMode}
-        activeTab={activeTab}
-        tleSources={tleSources}
-        selectedTLESource={selectedTLESource}
-        setSelectedTLESource={setSelectedTLESource}
-        satellites={satellites}
-        setSelectedSatellite={setSelectedSatellite}
-        loadSatellitesFromSource={loadSatellitesFromSource}
-        fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
-        fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
-        setEpochTLEDate={setEpochTLEDate}
-      />
-
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="flex-1 relative overflow-hidden">
-          <WorldWindSetup
+          {/* Bagian Navbar Atas: TopNavBar dengan tinggi tetap */}
+          <TopNavBar
+            currentTime={currentTime}
+            epochTLE={epochTLEDate}
+            timeToAOS={timeToAOS}
+            timeToLOS={timeToLOS}
+            selectedSatellite={selectedSatellite}
+            selectedObserver={selectedObserver}
+            trackingMode={trackingMode}
+            setTrackingMode={setTrackingMode}
+            activeTab={activeTab}
+            tleSources={tleSources}
+            selectedTLESource={selectedTLESource}
+            setSelectedTLESource={setSelectedTLESource}
+            satellites={satellites}
+            setSelectedSatellite={setSelectedSatellite}
+            loadSatellitesFromSource={loadSatellitesFromSource}
+            fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
+            fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
+            setEpochTLEDate={setEpochTLEDate}
+          />
+
+          <OpenLayersSetup
             selectedSatellite={selectedSatellite}
             selectedObserver={selectedObserver}
             observers={observers}
