@@ -32,7 +32,6 @@ const TopNavBar = ({
 }) => {
   const [isUpdating, setIsUpdating] = useState(false);
   const [localErrorMessage, setLocalErrorMessage] = useState("");
-  const [warningVisible, setWarningVisible] = useState(true);
 
   const getDayDifference = () => {
     if (!epochTLE) return 0;
@@ -75,7 +74,6 @@ const TopNavBar = ({
             console.log("Epoch TLE updated to:", newEpochTLEDate);
             await fetchSatellitePositionForObserver();
             await fetchSatellitePassesForObserver();
-            setWarningVisible(true);
           } else {
             setLocalErrorMessage("Failed to fetch updated Epoch TLE date.");
           }
@@ -119,14 +117,6 @@ const TopNavBar = ({
     setLocalErrorMessage("");
   };
 
-  const dismissWarning = () => {
-    setWarningVisible(false);
-  };
-
-  useEffect(() => {
-    setWarningVisible(true);
-  }, [selectedSatellite]);
-
   return (
     <div className="navbar fixed top-0 w-full bg-base-200 shadow-md z-40 h-[67px]" style={{ isolation: "isolate" }}>
       <div className="w-full flex flex-col gap-y-1">
@@ -143,14 +133,14 @@ const TopNavBar = ({
         )}
 
         {/* Baris 1 */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-[0.8fr_1fr_1fr_1.5fr] gap-2 items-center text-sm">
           <div className="flex items-center gap-1">
             <span className="font-semibold text-base-content">⏰</span>
             <span className="font-semibold text-base-content">{currentTime}</span>
           </div>
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1">
-              <span className="font-semibold text-base-content text-xs w-20 truncate">Port:</span>
+              <span className="font-semibold text-base-content text-xs w-30 truncate">🔌 Port:</span>
               <select
                 className="select select-bordered select-xs truncate"
                 value={selectedPortRef.current || ""}
@@ -176,7 +166,7 @@ const TopNavBar = ({
           </div>
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1">
-              <span className="font-semibold text-base-content text-xs w-20 truncate">Source TLE:</span>
+              <span className="font-semibold text-base-content text-xs w-30 truncate">🌐 Source TLE:</span>
               <select
                 className="select select-bordered select-xs truncate"
                 value={selectedTLESource}
@@ -204,28 +194,23 @@ const TopNavBar = ({
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-1">
-              <span className={`font-semibold text-xs ${isTLEOutdated() ? "text-error" : "text-base-content"}`}>🔄 TLE Epoch: {epochTLE}</span>
+              <span className={`font-semibold text-xs ${isTLEOutdated() ? "text-error" : "text-base-content"}`}>
+                🔄 TLE Epoch: {epochTLE}
+                {isTLEOutdated() && selectedSatellite && <span className="text-error">{" (TLE is old > 10 days, Update Recommended)"}</span>}
+              </span>
             </div>
-            {isTLEOutdated() && selectedSatellite && warningVisible && (
-              <div className="mt-0.5 text-[10px] text-error bg-error bg-opacity-10 p-0.5 rounded flex items-center justify-between">
-                <span>TLE is over 10 days old. Update recommended.</span>
-                <button className="btn btn-xs btn-ghost text-error" onClick={dismissWarning}>
-                  ✕
-                </button>
-              </div>
-            )}
           </div>
         </div>
 
         {/* Baris 2 */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-[0.8fr_1fr_1fr_1.5fr] gap-2 items-center text-sm">
           <div className="flex items-center gap-1">
             <span className="font-semibold text-base-content">🕒</span>
             <span className="font-semibold text-base-content">{timeToAOS !== "Now" ? `AOS: ${timeToAOS}` : timeToLOS !== "Now" ? `LOS: ${timeToLOS}` : "No Pass"}</span>
           </div>
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1">
-              <span className="font-semibold text-base-content text-xs w-20 truncate">Observer:</span>
+              <span className="font-semibold text-base-content text-xs w-30 truncate">📡 Observer:</span>
               <select className="select select-bordered select-xs truncate" value={selectedObserver} onChange={(e) => setSelectedObserver(e.target.value)}>
                 <option value="" disabled>
                   Select an observer
@@ -246,7 +231,7 @@ const TopNavBar = ({
           </div>
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1">
-              <span className="font-semibold text-base-content text-xs w-20 truncate">Satellite:</span>
+              <span className="font-semibold text-base-content text-xs w-30 truncate">🛰️ Satellite:</span>
               <select className="select select-bordered select-xs truncate" value={selectedSatellite} onChange={(e) => setSelectedSatellite(e.target.value)}>
                 <option value="" disabled>
                   Select a satellite
@@ -265,12 +250,12 @@ const TopNavBar = ({
               </select>
             </div>
           </div>
-          <div className="flex gap-x-1 justify-end items-center">
+          <div className="flex gap-x-1 justify-start items-center">
             <button className="btn btn-xs btn-primary text-white" onClick={handleUpdateTLE} disabled={isUpdating}>
               {isUpdating ? "Updating..." : "🔄 Update TLE"}
             </button>
             <select
-              className={`select select-xs text-white ${trackingMode === "auto" ? "bg-success border-success" : "bg-error border-error"}`}
+              className={`select select-xs text-white w-50 ${trackingMode === "auto" ? "bg-success border-success" : "bg-error border-error"}`}
               value={trackingMode}
               onChange={(e) => setTrackingMode(e.target.value)}
             >
