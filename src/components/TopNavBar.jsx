@@ -218,7 +218,7 @@ const TopNavBar = ({
                 {observers && observers.length > 0 ? (
                   observers.map((observer) => (
                     <option key={observer.name} value={observer.name}>
-                      {observer.name}
+                      {observer.name} ({observer.latitude}, {observer.longitude}, {observer.altitude} m)
                     </option>
                   ))
                 ) : (

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from "react";
 import WorldWind from "worldwindjs";
 
-const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }) => {
+const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, selectedObserver, observers }) => {
   const wwdRef = useRef(null);
   const orbitLayerRef = useRef(null);
   const satelliteLayerRef = useRef(null);
+  const observerLayerRef = useRef(null);
 
   // Inisialisasi WorldWind
   useEffect(() => {
@@ -38,6 +39,10 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
     const satelliteLayer = new WorldWind.RenderableLayer("Satellite Position");
     satelliteLayerRef.current = satelliteLayer;
     wwd.addLayer(satelliteLayer);
+
+    const observerLayer = new WorldWind.RenderableLayer("Observer Position");
+    observerLayerRef.current = observerLayer;
+    wwd.addLayer(observerLayer);
 
     wwd.navigator.range = 23670000; // 30.000 km dalam meter
 
@@ -103,6 +108,39 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
     wwd.redraw();
   }, [satellitePosition, selectedSatellite]);
 
+  // Update posisi observer
+  useEffect(() => {
+    if (!observerLayerRef.current || !selectedObserver || !observers) return;
+
+    const observerLayer = observerLayerRef.current;
+    const wwd = wwdRef.current;
+
+    observerLayer.removeAllRenderables();
+
+    const observer = observers.find((obs) => obs.name === selectedObserver);
+    if (!observer || observer.latitude == null || observer.longitude == null) {
+      console.warn("Invalid observer data:", observer);
+      return;
+    }
+
+    const position = new WorldWind.Position(
+      observer.latitude,
+      observer.longitude,
+      observer.altitude || 0 // Default ke 0 jika altitude tidak ada
+    );
+
+    const placemarkAttributes = new WorldWind.PlacemarkAttributes(null);
+    placemarkAttributes.imageScale = 0.3; // Skala kecil untuk pin
+    placemarkAttributes.imageSource = `${WorldWind.configuration.baseUrl}images/pngegg.png`; // Ikon pin
+
+    const placemark = new WorldWind.Placemark(position, null, placemarkAttributes);
+    placemark.altitudeMode = WorldWind.CLAMP_TO_GROUND; // Tetap di permukaan
+    placemark.label = observer.name || "Observer";
+
+    observerLayer.addRenderable(placemark);
+    wwd.redraw();
+  }, [selectedObserver, observers]);
+
   // 🎯 Fokus saat placemark diklik
   useEffect(() => {
     const canvas = document.getElementById("globeCanvas");
@@ -119,7 +157,7 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
           const placemark = pickedObject.userObject;
           const pos = placemark.position;
 
-          console.log("🛰️ Placemark clicked:", placemark.label, pos);
+          console.log("Placemark clicked:", placemark.label, pos);
 
           wwdRef.current.goTo(new WorldWind.Location(pos.latitude, pos.longitude));
           wwd.redraw();
