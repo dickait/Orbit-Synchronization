@@ -664,11 +664,21 @@ function App() {
         selectedTLESource={selectedTLESource}
         setSelectedTLESource={setSelectedTLESource}
         satellites={satellites}
+        setSatellites={setSatellites}
         setSelectedSatellite={setSelectedSatellite}
         loadSatellitesFromSource={loadSatellitesFromSource}
         fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
         fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
         setEpochTLEDate={setEpochTLEDate}
+        ports={ports}
+        selectedPortRef={selectedPortRef}
+        isConnected={isConnected}
+        setIsConnected={setIsConnected}
+        isConnecting={isConnecting}
+        setIsConnecting={setIsConnecting}
+        setErrorMessage={setErrorMessage}
+        observers={observers}
+        setSelectedObserver={setSelectedObserver}
       />
 
       {/* Main Content Area */}

@@ -10,37 +10,37 @@ const __filename = fileURLToPath(import.meta.url); // Mendapatkan file saat ini
 const __dirname = path.dirname(__filename); // Dapatkan direktori dari file saat ini
 
 function createWindow() {
-    win = new BrowserWindow({
-        width: 1400,
-        height: 960,
-        resizable: false,
-        webPreferences: {
-            preload: path.join(__dirname, "preload.js"),
-            contextIsolation: true,
-            nodeIntegration: false,
-        },
-    });
+  win = new BrowserWindow({
+    width: 1450,
+    height: 840,
+    resizable: false,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
 
-    // Load the correct URL based on environment
-    if (process.env.NODE_ENV === "development") {
-        win.loadURL("http://localhost:5173"); // Vite dev server
-        win.webContents.openDevTools(); // Optional: Open dev tools in dev mode
-    } else {
-        // Load the index.html from the dist folder within the asar archive
-        win.loadFile(path.join(__dirname, "dist", "index.html")).catch((err) => {
-            console.error("Failed to load index.html:", err);
-        });
-    }
+  // Load the correct URL based on environment
+  if (process.env.NODE_ENV === "development") {
+    win.loadURL("http://localhost:5173"); // Vite dev server
     win.webContents.openDevTools(); // Optional: Open dev tools in dev mode
+  } else {
+    // Load the index.html from the dist folder within the asar archive
+    win.loadFile(path.join(__dirname, "dist", "index.html")).catch((err) => {
+      console.error("Failed to load index.html:", err);
+    });
+  }
+  win.webContents.openDevTools(); // Optional: Open dev tools in dev mode
 
-    // Daftarkan IPC handlers
-    registerIpcHandlers();
+  // Daftarkan IPC handlers
+  registerIpcHandlers();
 }
 
 app.whenReady().then(() => {
-    createWindow();
+  createWindow();
 });
 
 app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") app.quit();
+  if (process.platform !== "darwin") app.quit();
 });

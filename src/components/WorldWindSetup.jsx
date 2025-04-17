@@ -18,13 +18,16 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
     const wwd = new WorldWind.WorldWindow("globeCanvas");
     wwdRef.current = wwd;
 
+    // Atur proyeksi 2D Equirectangular
+    const flatGlobe = new WorldWind.Globe2D();
+    flatGlobe.projection = new WorldWind.ProjectionEquirectangular();
+    wwd.globe = flatGlobe;
+
+    // Tambahkan lapisan yang sesuai untuk 2D
     const layers = [
-      new WorldWind.StarFieldLayer(),
-      new WorldWind.AtmosphereLayer(),
-      new WorldWind.BingAerialWithLabelsLayer(),
-      new WorldWind.CompassLayer(),
+      new WorldWind.BMNGLayer(), // Blue Marble untuk peta dasar
       new WorldWind.CoordinatesDisplayLayer(wwd),
-      new WorldWind.ViewControlsLayer(wwd),
+      new WorldWind.AtmosphereLayer(wwd),
     ];
     layers.forEach((layer) => wwd.addLayer(layer));
 
@@ -36,8 +39,10 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
     satelliteLayerRef.current = satelliteLayer;
     wwd.addLayer(satelliteLayer);
 
-    // Set default view to middle of Indonesia
-    wwd.goTo(new WorldWind.Position(-2.5, 118, 20000000));
+    wwd.navigator.range = 23670000; // 30.000 km dalam meter
+
+    // Set default view ke tengah Indonesia untuk 2D
+    wwd.goTo(new WorldWind.Location(1, 118));
 
     wwd.redraw();
   }, []);
@@ -57,7 +62,7 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
       const orbitPath = new WorldWind.Path(positions, null);
       orbitPath.altitudeMode = WorldWind.ABSOLUTE;
       orbitPath.extrude = false;
-      orbitPath.useSurfaceShapeFor2D = false;
+      orbitPath.useSurfaceShapeFor2D = true;
 
       const pathAttributes = new WorldWind.ShapeAttributes(null);
       pathAttributes.outlineColor = WorldWind.Color.RED;
@@ -65,10 +70,6 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
       orbitPath.attributes = pathAttributes;
 
       orbitLayer.addRenderable(orbitPath);
-
-      if (positions.length > 0) {
-        wwd.goTo(new WorldWind.Position(positions[0].latitude, positions[0].longitude, 20000000));
-      }
     }
 
     wwd.redraw();
@@ -120,8 +121,8 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
 
           console.log("🛰️ Placemark clicked:", placemark.label, pos);
 
-          wwdRef.current.goTo(new WorldWind.Position(pos.latitude, pos.longitude, 20000000));
-          wwdRef.current.redraw();
+          wwdRef.current.goTo(new WorldWind.Location(pos.latitude, pos.longitude));
+          wwd.redraw();
         }
       }
     };
@@ -134,9 +135,11 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition }
   }, []);
 
   return (
-    <canvas id="globeCanvas" style={{ width: "100%", height: "100%", display: "block" }}>
-      Browser Anda tidak mendukung HTML5 Canvas.
-    </canvas>
+    <div className="flex justify-center items-center h-screen">
+      <canvas id="globeCanvas" className="border-2 border-gray-400 shadow-lg" style={{ width: "100%", height: "642px" }}>
+        Browser Anda tidak mendukung HTML5 Canvas.
+      </canvas>
+    </div>
   );
 };
 
