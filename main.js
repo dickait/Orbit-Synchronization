@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename); // Dapatkan direktori dari file saat
 function createWindow() {
   win = new BrowserWindow({
     width: 1450,
-    height: 840,
+    height: 890,
     resizable: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),

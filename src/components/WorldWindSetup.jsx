@@ -10,14 +10,31 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
   // Inisialisasi WorldWind
   useEffect(() => {
     const canvas = document.getElementById("globeCanvas");
+    if (!canvas) {
+      console.error("Canvas with id 'globeCanvas' not found.");
+      return;
+    }
     if (!canvas.getContext("webgl")) {
       console.error("WebGL is not supported in this browser.");
       return;
     }
 
+    console.log("Initializing WorldWind...");
+
     WorldWind.configuration.baseUrl = "./worldwind/";
     const wwd = new WorldWind.WorldWindow("globeCanvas");
     wwdRef.current = wwd;
+
+    // Nonaktifkan semua interaksi WorldWind
+    wwd.navigator.enabled = false;
+    if (wwd.gestureRecognizers) {
+      wwd.gestureRecognizers.forEach((recognizer) => {
+        recognizer.enabled = false;
+        console.log("Disabled gesture recognizer:", recognizer);
+      });
+    } else {
+      console.warn("No gesture recognizers found on WorldWind instance.");
+    }
 
     // Atur proyeksi 2D Equirectangular
     const flatGlobe = new WorldWind.Globe2D();
@@ -44,12 +61,13 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
     observerLayerRef.current = observerLayer;
     wwd.addLayer(observerLayer);
 
-    wwd.navigator.range = 23670000; // 30.000 km dalam meter
+    wwd.navigator.range = 23700000; // 30.000 km dalam meter
 
     // Set default view ke tengah Indonesia untuk 2D
     wwd.goTo(new WorldWind.Location(1, 118));
 
     wwd.redraw();
+    console.log("WorldWind initialized successfully.");
   }, []);
 
   // Update jalur orbit
@@ -75,6 +93,9 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
       orbitPath.attributes = pathAttributes;
 
       orbitLayer.addRenderable(orbitPath);
+      console.log("Orbit path updated with", positions.length, "positions.");
+    } else {
+      console.log("No orbit positions to render.");
     }
 
     wwd.redraw();
@@ -106,6 +127,7 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
 
     satelliteLayer.addRenderable(placemark);
     wwd.redraw();
+    console.log("Satellite position updated:", selectedSatellite, position);
   }, [satellitePosition, selectedSatellite]);
 
   // Update posisi observer
@@ -139,42 +161,12 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
 
     observerLayer.addRenderable(placemark);
     wwd.redraw();
+    console.log("Observer position updated:", observer.name, position);
   }, [selectedObserver, observers]);
 
-  // 🎯 Fokus saat placemark diklik
-  useEffect(() => {
-    const canvas = document.getElementById("globeCanvas");
-    if (!canvas || !wwdRef.current) return;
-
-    const handleClick = (event) => {
-      const x = event.clientX;
-      const y = event.clientY;
-
-      const pickList = wwdRef.current.pick(wwdRef.current.canvasCoordinates(x, y));
-      if (pickList.objects && pickList.objects.length > 0) {
-        const pickedObject = pickList.objects.find((obj) => obj.userObject instanceof WorldWind.Placemark);
-        if (pickedObject) {
-          const placemark = pickedObject.userObject;
-          const pos = placemark.position;
-
-          console.log("Placemark clicked:", placemark.label, pos);
-
-          wwdRef.current.goTo(new WorldWind.Location(pos.latitude, pos.longitude));
-          wwd.redraw();
-        }
-      }
-    };
-
-    canvas.addEventListener("click", handleClick);
-
-    return () => {
-      canvas.removeEventListener("click", handleClick);
-    };
-  }, []);
-
   return (
-    <div className="flex justify-center items-center h-screen">
-      <canvas id="globeCanvas" className="border-2 border-gray-400 shadow-lg" style={{ width: "100%", height: "642px" }}>
+    <div className="flex justify-center items-center h-screen mt-[1px]">
+      <canvas id="globeCanvas" className="border-2 border-gray-400 shadow-lg pointer-events-none" style={{ width: "100%", height: "693px" }}>
         Browser Anda tidak mendukung HTML5 Canvas.
       </canvas>
     </div>
