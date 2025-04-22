@@ -106,7 +106,7 @@ const NavBar = ({
               }}
               id="config-toggle"
             >
-              Config {showTabs ? "⬇️" : "⬆️"}
+              Setup {showTabs ? "⬇️" : "⬆️"}
             </button>
           </div>
         </div>

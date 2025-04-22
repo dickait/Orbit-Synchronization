@@ -779,7 +779,7 @@ function App() {
           <button
             onClick={resetView}
             className="absolute bottom-4 left-4 bg-blue-500 hover:bg-blue-700 text-white text-xl font-bold py-1 px-2 rounded shadow-lg z-50"
-            title="Reset View"
+            title="Center to Observer"
           >
             𖦏
           </button>

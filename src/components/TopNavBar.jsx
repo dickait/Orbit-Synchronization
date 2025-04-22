@@ -223,7 +223,7 @@ const TopNavBar = ({
                 🔄
               </button>
               <button
-                className="btn btn-xs bg-blue-500 text-white"
+                className={`btn btn-xs text-white ${isConnected ? "bg-green-500 hover:bg-red-500" : "bg-blue-500 hover:bg-green-500"}`}
                 onClick={toggleConnection}
                 disabled={isConnecting || isRefreshing}
                 title={isConnected ? "Disconnect" : "Connect"}
@@ -263,8 +263,8 @@ const TopNavBar = ({
           <div className="flex flex-col">
             <div className="flex items-center gap-1">
               <span className={`font-semibold text-xs ${isTLEOutdated() ? "text-error" : "text-base-content"}`}>
-                🔄 TLE Epoch: {epochTLE}
-                {isTLEOutdated() && selectedSatellite && <span className="text-error">{" (TLE is old > 10 days, Update Recommended)"}</span>}
+                ☰ TLE Epoch: {epochTLE}
+                {isTLEOutdated() && selectedSatellite && <span className="text-error">{" (TLE is old > 10 days)"}</span>}
               </span>
             </div>
           </div>
@@ -319,7 +319,7 @@ const TopNavBar = ({
             </div>
           </div>
           <div className="flex gap-x-1 justify-start items-center">
-            <button className="btn btn-xs bg-blue-500 text-white" onClick={handleUpdateTLE} disabled={isUpdating}>
+            <button className="btn btn-xs bg-blue-500 text-white" onClick={handleUpdateTLE} disabled={isUpdating} title="Update TLE">
               {isUpdating ? "Updating..." : "🔄 Update TLE"}
             </button>
             <select
