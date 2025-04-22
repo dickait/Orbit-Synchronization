@@ -728,6 +728,7 @@ function App() {
         fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
         setEpochTLEDate={setEpochTLEDate}
         ports={ports}
+        setPorts={setPorts} // Pastikan ini ada
         selectedPortRef={selectedPortRef}
         isConnected={isConnected}
         setIsConnected={setIsConnected}

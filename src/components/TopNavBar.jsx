@@ -21,6 +21,7 @@ const TopNavBar = ({
   fetchSatellitePassesForObserver,
   setEpochTLEDate,
   ports,
+  setPorts, // Tambahkan prop setPorts
   selectedPortRef,
   isConnected,
   setIsConnected,
@@ -32,14 +33,8 @@ const TopNavBar = ({
 }) => {
   const [isUpdating, setIsUpdating] = useState(false);
   const [localErrorMessage, setLocalErrorMessage] = useState("");
-
-  // Fungsi untuk memformat desimal
-  const formatCoordinate = (number) => {
-    if (typeof number !== "number") return number;
-    const fixed = number.toFixed(2);
-    const hasMoreDecimals = number.toString().split(".")[1]?.length > 2;
-    return hasMoreDecimals ? `${fixed}...` : fixed;
-  };
+  const [isRefreshing, setIsRefreshing] = useState(false); // State untuk status refresh
+  const [notification, setNotification] = useState(null); // State untuk notifikasi
 
   const getDayDifference = () => {
     if (!epochTLE) return 0;
@@ -68,7 +63,6 @@ const TopNavBar = ({
     try {
       const result = await window.electronAPI.saveTLESource(source.name, source.url);
       if (result.success) {
-        console.log("TLE updated successfully for:", selectedTLESource);
         await loadSatellitesFromSource(selectedTLESource);
         setSelectedTLESource(selectedTLESource);
         const updatedSatellites = await window.electronAPI.readTLEFromSource(selectedTLESource);
@@ -79,9 +73,9 @@ const TopNavBar = ({
           const newEpochTLEDate = await window.electronAPI.getEpochTLEDate(newSelectedSatellite, selectedTLESource);
           if (!newEpochTLEDate.error) {
             setEpochTLEDate(newEpochTLEDate);
-            console.log("Epoch TLE updated to:", newEpochTLEDate);
             await fetchSatellitePositionForObserver();
             await fetchSatellitePassesForObserver();
+            setNotification("TLE updated successfully!");
           } else {
             setLocalErrorMessage("Failed to fetch updated Epoch TLE date.");
           }
@@ -95,26 +89,69 @@ const TopNavBar = ({
       setLocalErrorMessage(error.message || "An error occurred while updating TLE.");
     } finally {
       setIsUpdating(false);
+      setTimeout(() => setNotification(null), 3000);
     }
   };
 
   const toggleConnection = async () => {
-    setLocalErrorMessage("");
+    if (isConnecting || isRefreshing) return;
+    setNotification(null);
     setIsConnecting(true);
     try {
       if (isConnected) {
         await window.electronAPI.disconnectSerialPort();
         setIsConnected(false);
+        setNotification("Disconnected successfully!");
       } else {
         if (!selectedPortRef.current) throw new Error("No serial port selected!");
         await window.electronAPI.openSerialPort(selectedPortRef.current);
         setIsConnected(true);
+        setNotification("Connected successfully!");
       }
+      setTimeout(() => setNotification(null), 3000);
     } catch (error) {
-      setLocalErrorMessage(`Serial port error: ${error.message}`);
+      setNotification(`Serial port error: ${error.message}`);
       setIsConnected(false);
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setIsConnecting(false);
     }
-    setIsConnecting(false);
+  };
+
+  const handleRefreshPorts = async () => {
+    if (isConnecting || isRefreshing) return;
+    setIsRefreshing(true);
+    setNotification(null);
+
+    if (!window.electronAPI || typeof window.electronAPI.getSerialPorts !== "function") {
+      setNotification("Error: Serial port API not available");
+      setIsRefreshing(false);
+      setTimeout(() => setNotification(null), 3000);
+      return;
+    }
+
+    if (typeof setPorts !== "function") {
+      setNotification("Error: Invalid setPorts function");
+      setIsRefreshing(false);
+      setTimeout(() => setNotification(null), 3000);
+      return;
+    }
+
+    try {
+      const response = await window.electronAPI.getSerialPorts();
+      const availablePorts = response.data || response;
+      setPorts(availablePorts);
+      if (!selectedPortRef.current && availablePorts.length > 0) {
+        selectedPortRef.current = availablePorts[0].path;
+      }
+      setNotification("Serial ports refreshed successfully!");
+      setTimeout(() => setNotification(null), 3000);
+    } catch (error) {
+      setNotification(`Error refreshing serial ports: ${error.message}`);
+      setTimeout(() => setNotification(null), 3000);
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const handlePortChange = (e) => {
@@ -128,6 +165,18 @@ const TopNavBar = ({
   return (
     <div className="navbar fixed top-0 w-full bg-base-200 shadow-md z-40 h-[67px]" style={{ isolation: "isolate" }}>
       <div className="w-full flex flex-col gap-y-1">
+        {/* Notification Popup */}
+        {notification && (
+          <div
+            className={`fixed top-4 right-4 px-4 py-2 rounded shadow-lg animate-fade-in-out z-50 ${
+              notification.includes("successfully") ? "bg-green-500" : "bg-red-500"
+            } text-white`}
+          >
+            {notification}
+          </div>
+        )}
+
+        {/* Error Popup */}
         {localErrorMessage && (
           <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
             <div className="bg-base-100 p-6 rounded-lg shadow-xl max-w-md w-full">
@@ -141,14 +190,14 @@ const TopNavBar = ({
         )}
 
         {/* Baris 1 */}
-        <div className="grid grid-cols-1 sm:grid-cols-[0.8fr_1fr_1fr_1.5fr] gap-2 items-center text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-[0.7fr_1.1fr_1fr_1.5fr] gap-2 items-center text-sm">
           <div className="flex items-center gap-1">
             <span className="font-semibold text-base-content">⏰</span>
             <span className="font-semibold text-base-content">{currentTime}</span>
           </div>
           <div className="flex flex-col gap-0.5">
             <div className="flex items-center gap-1">
-              <span className="font-semibold text-base-content text-xs w-30 truncate">🔌 Port:</span>
+              <span className="font-semibold text-base-content text-xs w-45 truncate">🔌 Port:</span>
               <select
                 className="select select-bordered select-xs truncate"
                 value={selectedPortRef.current || ""}
@@ -170,6 +219,17 @@ const TopNavBar = ({
                   </option>
                 )}
               </select>
+              <button className="btn btn-xs bg-gray-500 text-white" onClick={handleRefreshPorts} disabled={isRefreshing || isConnecting} title="Refresh Ports">
+                🔄
+              </button>
+              <button
+                className="btn btn-xs bg-blue-500 text-white"
+                onClick={toggleConnection}
+                disabled={isConnecting || isRefreshing}
+                title={isConnected ? "Disconnect" : "Connect"}
+              >
+                {isConnecting ? "⏳" : isConnected ? "🔌" : "🔗"}
+              </button>
             </div>
           </div>
           <div className="flex flex-col gap-0.5">
@@ -211,7 +271,7 @@ const TopNavBar = ({
         </div>
 
         {/* Baris 2 */}
-        <div className="grid grid-cols-1 sm:grid-cols-[0.8fr_1fr_1fr_1.5fr] gap-2 items-center text-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-[0.7fr_1.1fr_1fr_1.5fr] gap-2 items-center text-sm">
           <div className="flex items-center gap-1">
             <span className="font-semibold text-base-content">🕒</span>
             <span className="font-semibold text-base-content">{timeToAOS !== "Now" ? `AOS: ${timeToAOS}` : timeToLOS !== "Now" ? `LOS: ${timeToLOS}` : "No Pass"}</span>
@@ -226,7 +286,7 @@ const TopNavBar = ({
                 {observers && observers.length > 0 ? (
                   observers.map((observer) => (
                     <option key={observer.name} value={observer.name}>
-                      {observer.name} ({formatCoordinate(observer.latitude)}, {formatCoordinate(observer.longitude)}, {observer.altitude} m)
+                      {observer.name} ({observer.latitude}, {observer.longitude}, {observer.altitude} m)
                     </option>
                   ))
                 ) : (
