@@ -829,6 +829,7 @@ function App() {
           notification={notification}
           epochTLEDate={epochTLEDate}
           ports={ports}
+          setPorts={setPorts}
           selectedPortRef={selectedPortRef}
           setIsConnected={setIsConnected}
           isConnecting={isConnecting}
