@@ -1,7 +1,10 @@
-import { app, BrowserWindow } from "electron";
+import { app, BrowserWindow, Menu } from "electron";
 import path from "path";
 import { fileURLToPath } from "url";
 import { registerIpcHandlers } from "./src/services/ipcHandlers.js";
+
+// Hapus menubar sepenuhnya
+Menu.setApplicationMenu(null);
 
 let win;
 
@@ -12,7 +15,7 @@ const __dirname = path.dirname(__filename); // Dapatkan direktori dari file saat
 function createWindow() {
   win = new BrowserWindow({
     width: 1450,
-    height: 890,
+    height: 865,
     resizable: false,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),

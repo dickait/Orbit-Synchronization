@@ -33,6 +33,14 @@ const TopNavBar = ({
   const [isUpdating, setIsUpdating] = useState(false);
   const [localErrorMessage, setLocalErrorMessage] = useState("");
 
+  // Fungsi untuk memformat desimal
+  const formatCoordinate = (number) => {
+    if (typeof number !== "number") return number;
+    const fixed = number.toFixed(2);
+    const hasMoreDecimals = number.toString().split(".")[1]?.length > 2;
+    return hasMoreDecimals ? `${fixed}...` : fixed;
+  };
+
   const getDayDifference = () => {
     if (!epochTLE) return 0;
     const epochDate = new Date(epochTLE);
@@ -218,7 +226,7 @@ const TopNavBar = ({
                 {observers && observers.length > 0 ? (
                   observers.map((observer) => (
                     <option key={observer.name} value={observer.name}>
-                      {observer.name} ({observer.latitude}, {observer.longitude}, {observer.altitude} m)
+                      {observer.name} ({formatCoordinate(observer.latitude)}, {formatCoordinate(observer.longitude)}, {observer.altitude} m)
                     </option>
                   ))
                 ) : (
@@ -251,18 +259,18 @@ const TopNavBar = ({
             </div>
           </div>
           <div className="flex gap-x-1 justify-start items-center">
-            <button className="btn btn-xs btn-primary text-white" onClick={handleUpdateTLE} disabled={isUpdating}>
+            <button className="btn btn-xs bg-blue-500 text-white" onClick={handleUpdateTLE} disabled={isUpdating}>
               {isUpdating ? "Updating..." : "🔄 Update TLE"}
             </button>
             <select
-              className={`select select-xs text-white w-50 ${trackingMode === "auto" ? "bg-success border-success" : "bg-error border-error"}`}
+              className={`select select-xs text-white w-50 ${trackingMode === "auto" ? "bg-green-500 border-success" : "bg-error border-error"}`}
               value={trackingMode}
               onChange={(e) => setTrackingMode(e.target.value)}
             >
               <option value="manual" className="bg-error text-white">
                 Disable Tracking
               </option>
-              <option value="auto" className="bg-success text-white">
+              <option value="auto" className="bg-green-500 text-white">
                 Auto Tracking
               </option>
             </select>

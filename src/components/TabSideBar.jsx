@@ -59,7 +59,7 @@ const TabsSidebar = ({
       </div>
 
       <div
-        className={`fixed top-18 right-0 h-[81vh] w-86 bg-base-100 border border-gray-300 rounded transition-transform duration-300 ease-in-out z-40 ${
+        className={`fixed top-20 right-0 h-[81vh] w-86 bg-base-100 border border-gray-300 rounded transition-transform duration-300 ease-in-out z-40 ${
           activeTab ? "translate-x-0" : "translate-x-full"
         }`}
       >

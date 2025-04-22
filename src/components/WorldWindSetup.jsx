@@ -238,7 +238,7 @@ const WorldWindSetup = forwardRef(({ selectedSatellite, orbitPositions, satellit
   }, [selectedObserver, observers]);
 
   return (
-    <div className="flex justify-center items-center h-screen mt-[1px]">
+    <div className="flex justify-center items-center h-screen mt-[0px]">
       <canvas id="globeCanvas" className="border-2 border-gray-400 shadow-lg" style={{ width: "100%", height: "693px" }}>
         Browser Anda tidak mendukung HTML5 Canvas.
       </canvas>
