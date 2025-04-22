@@ -102,7 +102,7 @@ export const registerIpcHandlers = () => {
       const now = new Date();
       const defaultStartTime = startTime ? new Date(startTime) : now;
       const defaultEndTime = endTime ? new Date(endTime) : new Date(now.getTime() + 24 * 60 * 60 * 1000); // Default 1 hari ke depan
-      const timeStep = 60 * 1000; // 1 menit
+      const timeStep = 1 * 1000; // 1 menit
 
       if (isNaN(defaultStartTime.getTime()) || isNaN(defaultEndTime.getTime()) || defaultStartTime >= defaultEndTime) {
         throw new Error("Invalid start or end time");

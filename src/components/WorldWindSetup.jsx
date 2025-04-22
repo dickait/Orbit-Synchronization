@@ -1,28 +1,34 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, forwardRef, useImperativeHandle } from "react";
 import WorldWind from "worldwindjs";
 
-const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, selectedObserver, observers }) => {
+// Gunakan forwardRef untuk meneruskan ref ke komponen
+const WorldWindSetup = forwardRef(({ selectedSatellite, orbitPositions, satellitePosition, selectedObserver, observers }, ref) => {
   const wwdRef = useRef(null);
   const orbitLayerRef = useRef(null);
   const satelliteLayerRef = useRef(null);
   const observerLayerRef = useRef(null);
   const coverageLayerRef = useRef(null);
 
+  // Ekspos wwdRef ke komponen induk melalui ref
+  useImperativeHandle(ref, () => ({
+    getWorldWindow: () => wwdRef.current,
+  }));
+
   // Fungsi untuk menghitung jarak busur
   function fungsi_busur(altitudeKm) {
-    const Re = 6371; // Radius Bumi dalam km
-    const h = altitudeKm; // Ketinggian satelit dalam km
+    const Re = 6371;
+    const h = altitudeKm;
     const cosTheta = Re / (Re + h);
-    const theta = Math.acos(cosTheta); // Sudut pusat dalam radian
-    const busurKm = Re * theta; // Jarak busur dalam km
+    const theta = Math.acos(cosTheta);
+    const busurKm = Re * theta;
     return busurKm;
   }
 
-  // Fungsi untuk menghitung jarak garis lurus (slant range) - dipertahankan untuk fleksibilitas
+  // Fungsi untuk menghitung jarak garis lurus (slant range)
   function fungsi_slant(altitudeKm) {
-    const Re = 6371; // Radius Bumi dalam km
-    const h = altitudeKm; // Ketinggian satelit dalam km
-    const slantKm = Math.sqrt(Math.pow(Re + h, 2) - Math.pow(Re, 2)); // Jarak garis lurus dalam km
+    const Re = 6371;
+    const h = altitudeKm;
+    const slantKm = Math.sqrt(Math.pow(Re + h, 2) - Math.pow(Re, 2));
     return slantKm;
   }
 
@@ -48,14 +54,14 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
     return circleCoords;
   }
 
-  // Fungsi untuk menghitung jarak geodesik (approksimasi Haversine)
+  // Fungsi untuk menghitung jarak geodesik (Haversine)
   function calculateGeodesicDistance(lat1, lon1, lat2, lon2) {
-    const R = 6371; // Radius Bumi dalam km
+    const R = 6371;
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
     const dLon = ((lon2 - lon1) * Math.PI) / 180;
     const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const distance = R * c; // Jarak dalam km
+    const distance = R * c;
     return distance;
   }
 
@@ -76,17 +82,6 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
     WorldWind.configuration.baseUrl = "./worldwind/";
     const wwd = new WorldWind.WorldWindow("globeCanvas");
     wwdRef.current = wwd;
-
-    // Navigasi dan gesture diaktifkan (sesuai kode terbaru Anda)
-    // wwd.navigator.enabled = false;
-    // if (wwd.gestureRecognizers) {
-    //   wwd.gestureRecognizers.forEach((recognizer) => {
-    //     recognizer.enabled = false;
-    //     console.log("Disabled gesture recognizer:", recognizer);
-    //   });
-    // } else {
-    //   console.warn("No gesture recognizers found on WorldWind instance.");
-    // }
 
     const flatGlobe = new WorldWind.Globe2D();
     flatGlobe.projection = new WorldWind.ProjectionEquirectangular();
@@ -157,7 +152,6 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
     const coverageLayer = coverageLayerRef.current;
     const wwd = wwdRef.current;
 
-    // Update posisi satelit
     satelliteLayer.removeAllRenderables();
     if (satellitePosition.satelliteLatitude == null || satellitePosition.satelliteLongitude == null || satellitePosition.satelliteAltitude == null) {
       console.warn("Invalid satellitePosition:", satellitePosition);
@@ -176,22 +170,20 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
 
     satelliteLayer.addRenderable(placemark);
 
-    // Update lingkaran coverage menggunakan jarak busur
     coverageLayer.removeAllRenderables();
     const center = {
       latitude: satellitePosition.satelliteLatitude,
       longitude: satellitePosition.satelliteLongitude,
     };
-    const altitudeKm = satellitePosition.satelliteAltitude; // Konversi dari meter ke km
-    const radiusKm = fungsi_busur(altitudeKm); // Jarak busur
+    const altitudeKm = satellitePosition.satelliteAltitude;
+    const radiusKm = fungsi_busur(altitudeKm);
     const circleCoords = geodesicCircleCoords(center, radiusKm);
 
-    // Konversi ke WorldWind.Location untuk SurfacePolygon
     const boundaryLocations = circleCoords.map((coord) => new WorldWind.Location(coord.latitude, coord.longitude));
 
     const polygon = new WorldWind.SurfacePolygon(boundaryLocations, null);
     const polygonAttributes = new WorldWind.ShapeAttributes(null);
-    polygonAttributes.interiorColor = new WorldWind.Color(0, 1, 0, 0.3); // Hijau transparan
+    polygonAttributes.interiorColor = new WorldWind.Color(0, 1, 0, 0.3);
     polygonAttributes.outlineColor = WorldWind.Color.BLUE;
     polygonAttributes.outlineWidth = 2.0;
     polygon.attributes = polygonAttributes;
@@ -199,7 +191,6 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
     coverageLayer.addRenderable(polygon);
     console.log("Satellite coverage updated with center:", center, "altitude:", altitudeKm, "radius:", radiusKm);
 
-    // Verifikasi jarak ke observer untuk AOS
     if (selectedObserver && observers) {
       const observer = observers.find((obs) => obs.name === selectedObserver);
       if (observer && observer.latitude != null && observer.longitude != null) {
@@ -236,7 +227,12 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
     placemark.altitudeMode = WorldWind.CLAMP_TO_GROUND;
     placemark.label = observer.name || "Observer";
 
+    const longitude = observer ? observer.longitude : 118; // Default ke 118 jika tidak ada observer
+    wwd.navigator.range = 23700000;
+    wwd.goTo(new WorldWind.Location(1, longitude));
+
     observerLayer.addRenderable(placemark);
+
     wwd.redraw();
     console.log("Observer position updated:", observer.name, position);
   }, [selectedObserver, observers]);
@@ -248,6 +244,6 @@ const WorldWindSetup = ({ selectedSatellite, orbitPositions, satellitePosition, 
       </canvas>
     </div>
   );
-};
+});
 
 export default WorldWindSetup;

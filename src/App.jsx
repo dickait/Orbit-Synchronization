@@ -58,6 +58,8 @@ function App() {
   // useRef untuk menyimpan data tanpa menyebabkan re-render
   const satellitePositionRef = useRef(null);
   const selectedPortRef = useRef("");
+  const worldWindRef = useRef(null);
+  const [lastActivity, setLastActivity] = useState(Date.now());
 
   // Tambahkan state untuk toggle tab
   const [showTabs, setShowTabs] = useState(false);
@@ -68,6 +70,66 @@ function App() {
       return !prev;
     });
   };
+
+  // Fungsi untuk mengatur ulang tampilan
+  const resetView = () => {
+    if (worldWindRef.current && worldWindRef.current.getWorldWindow) {
+      const wwd = worldWindRef.current.getWorldWindow();
+      if (wwd) {
+        const selectedObserverData = observers.find((obs) => obs.name === selectedObserver);
+        const longitude = selectedObserverData ? selectedObserverData.longitude : 118;
+        wwd.navigator.range = 23700000;
+        wwd.goTo(new WorldWind.Location(1, longitude));
+        wwd.redraw();
+        console.log(`View reset to range: 23700000, location: (1, ${longitude})`);
+      } else {
+        console.warn("WorldWind instance not available.");
+      }
+    } else {
+      console.warn("WorldWind ref not available.");
+    }
+  };
+
+  // Fungsi untuk memperbarui waktu aktivitas terakhir
+  const updateLastActivity = () => {
+    setLastActivity(Date.now());
+  };
+
+  // Event listener untuk aktivitas mouse
+  useEffect(() => {
+    const canvas = document.getElementById("globeCanvas");
+    if (!canvas) {
+      console.warn("Canvas with id 'globeCanvas' not found.");
+      return;
+    }
+
+    const activityEvents = ["mousemove", "mousedown", "mouseup", "wheel", "click"];
+    activityEvents.forEach((event) => {
+      canvas.addEventListener(event, updateLastActivity);
+    });
+
+    return () => {
+      activityEvents.forEach((event) => {
+        canvas.removeEventListener(event, updateLastActivity);
+      });
+    };
+  }, []);
+
+  // Logika inaktivitas
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const currentTimeDate = new Date(currentTime);
+      const currentTimestamp = currentTimeDate.getTime();
+      const timeSinceLastActivity = currentTimestamp - lastActivity;
+      const inactivityThreshold = 60 * 1000;
+
+      if (timeSinceLastActivity >= inactivityThreshold) {
+        resetView();
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [currentTime, lastActivity]);
 
   // Fungsi untuk memformat waktu UTC
   function formatUTC(date) {
@@ -329,7 +391,6 @@ function App() {
     }
   };
 
-  // Tambahkan fungsi untuk mengambil posisi orbit
   const fetchSatelliteOrbitPositionsForObserver = async () => {
     if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
     try {
@@ -350,7 +411,7 @@ function App() {
     if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
     try {
       const now = new Date();
-      const endTime = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 1 hari ke depan
+      const endTime = new Date(now.getTime() + 24 * 60 * 60 * 1000);
       const passes = await window.electronAPI.getSatellitePassesForObserver(selectedSatellite, selectedObserver, selectedTLESource, now.toISOString(), endTime.toISOString());
       if (passes.error) {
         setErrorMessage(`Error fetching satellite passes: ${passes.error}`);
@@ -608,8 +669,6 @@ function App() {
   }, [trackingMode, preparedPass, isConnected, preparedAzimuth, preparedElevation]);
 
   useEffect(() => {
-    fetchSatellitePositionForObserver();
-    fetchEpochTLEDate();
     const interval = setInterval(() => {
       setCurrentTime(formatUTC(new Date()));
       fetchSatellitePositionForObserver();
@@ -618,7 +677,6 @@ function App() {
         if (trackingMode === "auto" && isInRange) {
           sendCommandAuto();
         }
-
         window.electronAPI.sendCommand("C2").catch((error) => {
           setErrorMessage(`⚠️ Error requesting actual data: ${error.message}`);
         });
@@ -648,8 +706,7 @@ function App() {
   }, [isConnected, selectedSatellite, selectedObserver, trackingMode, isInRange]);
 
   return (
-    <div className="flex flex-col h-screen">
-      {/* Bagian Navbar Atas: TopNavBar dengan tinggi tetap */}
+    <div className="flex flex-col h-screen relative">
       <TopNavBar
         currentTime={currentTime}
         epochTLE={epochTLEDate}
@@ -680,11 +737,10 @@ function App() {
         observers={observers}
         setSelectedObserver={setSelectedObserver}
       />
-
-      {/* Main Content Area */}
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="flex-1 relative overflow-hidden">
           <WorldWindSetup
+            ref={worldWindRef}
             selectedSatellite={selectedSatellite}
             selectedObserver={selectedObserver}
             observers={observers}
@@ -719,9 +775,14 @@ function App() {
             fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
             setEpochTLEDate={setEpochTLEDate}
           />
+          <button
+            onClick={resetView}
+            className="absolute bottom-4 left-4 bg-blue-500 hover:bg-blue-700 text-white text-xl font-bold py-1 px-2 rounded shadow-lg z-50"
+            title="Reset View"
+          >
+            𖦏
+          </button>
         </div>
-
-        {/* Navbar Bawah menggunakan NavBar.jsx */}
         <NavBar
           currentAzimuth={currentAzimuth}
           currentElevation={currentElevation}
@@ -779,7 +840,6 @@ function App() {
           setManualAzimuth={setManualAzimuth}
           setManualElevation={setManualElevation}
           handleUpdateTLE={async () => {
-            // Implementasi handleUpdateTLE jika diperlukan
             setTleUpdateTrigger((prev) => prev + 1);
           }}
           setNotification={setNotification}
