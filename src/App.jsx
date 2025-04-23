@@ -95,42 +95,6 @@ function App() {
     setLastActivity(Date.now());
   };
 
-  // Event listener untuk aktivitas mouse
-  useEffect(() => {
-    const canvas = document.getElementById("globeCanvas");
-    if (!canvas) {
-      console.warn("Canvas with id 'globeCanvas' not found.");
-      return;
-    }
-
-    const activityEvents = ["mousemove", "mousedown", "mouseup", "wheel", "click"];
-    activityEvents.forEach((event) => {
-      canvas.addEventListener(event, updateLastActivity);
-    });
-
-    return () => {
-      activityEvents.forEach((event) => {
-        canvas.removeEventListener(event, updateLastActivity);
-      });
-    };
-  }, []);
-
-  // Logika inaktivitas
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const currentTimeDate = new Date(currentTime);
-      const currentTimestamp = currentTimeDate.getTime();
-      const timeSinceLastActivity = currentTimestamp - lastActivity;
-      const inactivityThreshold = 60 * 1000;
-
-      if (timeSinceLastActivity >= inactivityThreshold) {
-        resetView();
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [currentTime, lastActivity]);
-
   // Fungsi untuk memformat waktu UTC
   function formatUTC(date) {
     return date.toISOString().replace("T", " ").replace("Z", "").split(".")[0] + " UTC";
@@ -438,6 +402,38 @@ function App() {
     }
   };
 
+  // Fungsi untuk memeriksa apakah satelit telah melewati titik terakhir orbit path
+  const checkOrbitPathCompletion = () => {
+    if (!orbitPositions.length || !satellitePositionRef.current) return false;
+
+    // Ambil waktu dari titik terakhir orbit path
+    const lastOrbitPoint = orbitPositions[orbitPositions.length - 1];
+    const lastOrbitTime = new Date(lastOrbitPoint.time);
+
+    // Waktu saat ini
+    const now = new Date();
+
+    // Jika waktu saat ini melebihi waktu titik terakhir, orbit path perlu diperbarui
+    return now >= lastOrbitTime;
+  };
+
+  // Fungsi untuk memperbarui orbit path
+  const updateOrbitPath = async () => {
+    if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
+    try {
+      const now = new Date();
+      const positions = await window.electronAPI.getSatelliteOrbitPositionsForObserver(selectedSatellite, selectedObserver, selectedTLESource, now.toISOString());
+      if (positions.error) {
+        setErrorMessage(`Error fetching new orbit positions: ${positions.error}`);
+      } else {
+        setOrbitPositions(positions);
+        console.log("Orbit path updated with new positions:", positions);
+      }
+    } catch (error) {
+      setErrorMessage(`Error fetching new orbit positions: ${error.message}`);
+    }
+  };
+
   const fetchSerialPorts = async () => {
     try {
       const availablePorts = await window.electronAPI.getSerialPorts();
@@ -503,6 +499,42 @@ function App() {
     };
     initializeApp();
   }, []);
+
+  // Event listener untuk aktivitas mouse
+  useEffect(() => {
+    const canvas = document.getElementById("globeCanvas");
+    if (!canvas) {
+      console.warn("Canvas with id 'globeCanvas' not found.");
+      return;
+    }
+
+    const activityEvents = ["mousemove", "mousedown", "mouseup", "wheel", "click"];
+    activityEvents.forEach((event) => {
+      canvas.addEventListener(event, updateLastActivity);
+    });
+
+    return () => {
+      activityEvents.forEach((event) => {
+        canvas.removeEventListener(event, updateLastActivity);
+      });
+    };
+  }, []);
+
+  // Logika inaktivitas
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const currentTimeDate = new Date(currentTime);
+      const currentTimestamp = currentTimeDate.getTime();
+      const timeSinceLastActivity = currentTimestamp - lastActivity;
+      const inactivityThreshold = 60 * 1000;
+
+      if (timeSinceLastActivity >= inactivityThreshold) {
+        resetView();
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [currentTime, lastActivity]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -668,10 +700,17 @@ function App() {
     }
   }, [trackingMode, preparedPass, isConnected, preparedAzimuth, preparedElevation]);
 
+  // useEffect untuk memantau posisi satelit dan memperbarui orbit path
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentTime(formatUTC(new Date()));
       fetchSatellitePositionForObserver();
+
+      // Periksa apakah orbit path perlu diperbarui
+      if (checkOrbitPathCompletion()) {
+        console.log("Satellite has passed the last orbit point. Refreshing orbit path...");
+        updateOrbitPath();
+      }
 
       if (isConnected) {
         if (trackingMode === "auto" && isInRange) {
@@ -703,7 +742,7 @@ function App() {
         window.electronAPI.removeSerialDataListener();
       }
     };
-  }, [isConnected, selectedSatellite, selectedObserver, trackingMode, isInRange]);
+  }, [isConnected, selectedSatellite, selectedObserver, trackingMode, isInRange, orbitPositions]);
 
   return (
     <div className="flex flex-col h-screen relative">
