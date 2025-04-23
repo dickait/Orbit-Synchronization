@@ -21,6 +21,7 @@
     "satellite.js": "^5.0.0",
     "serialport": "^13.0.0",
     "tailwindcss": "^4.0.15",
+    "text-to-speech-js": "^1.1.11",
     "worldwindjs": "^1.9.5"
   },
   "devDependencies": {

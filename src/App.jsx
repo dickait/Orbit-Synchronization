@@ -63,12 +63,39 @@ function App() {
 
   // Tambahkan state untuk toggle tab
   const [showTabs, setShowTabs] = useState(false);
+  const [ttsStatus, setTtsStatus] = useState({
+    prePass: false,
+    inRange: false,
+    oneMinBeforeLOS: false,
+    los: false,
+  });
+
+  const [ttsCount, setTtsCount] = useState(0);
 
   const handleToggleTabs = () => {
     setShowTabs((prev) => {
       console.log("showTabs akan menjadi:", !prev);
       return !prev;
     });
+  };
+
+  // Fungsi untuk memicu TTS menggunakan Web Speech API
+  const triggerTTS = (message) => {
+    if (!window.speechSynthesis) {
+      console.warn("Web Speech API is not supported in this browser.");
+      return;
+    }
+    try {
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.lang = "en-US"; // Bahasa (bisa diubah, misalnya "id-ID" untuk Indonesia)
+      utterance.rate = 1.0; // Kecepatan bicara
+      utterance.volume = 1.0; // Volume
+      utterance.pitch = 1.0; // Nada
+      window.speechSynthesis.speak(utterance);
+      console.log(`TTS triggered: ${message}`);
+    } catch (error) {
+      console.warn(`TTS error: ${error.message}`);
+    }
   };
 
   // Fungsi untuk mengatur ulang tampilan
@@ -710,6 +737,51 @@ function App() {
       if (checkOrbitPathCompletion()) {
         console.log("Satellite has passed the last orbit point. Refreshing orbit path...");
         updateOrbitPath();
+      }
+
+      // Logika untuk alarm TTS
+      if (nextPass && selectedSatellite && selectedObserver) {
+        const aosDiff = new Date(nextPass.riseTime) - new Date(currentTime);
+        const losDiff = new Date(nextPass.setTime) - new Date(currentTime);
+
+        // Pre-pass: 5 menit sebelum AOS
+        if (aosDiff <= 300000 && aosDiff > 0 && !ttsStatus.prePass && ttsCount < 3) {
+          triggerTTS(`Pre-pass alert: Satellite ${selectedSatellite} will be in range in 5 minutes.`);
+          setTtsStatus((p) => ({ ...p, prePass: true }));
+          setTtsCount((c) => c + 1);
+        }
+
+        // In-range
+        if (isInRange && !ttsStatus.inRange && ttsCount < 3) {
+          triggerTTS(`Satellite ${selectedSatellite} is now in range.`);
+          setTtsStatus((p) => ({ ...p, inRange: true }));
+          setTtsCount((c) => c + 1);
+        }
+
+        // 1 menit sebelum LOS
+        if (losDiff <= 60000 && losDiff > 0 && isInRange && !ttsStatus.oneMinBeforeLOS && ttsCount < 3) {
+          triggerTTS(`Warning: Satellite ${selectedSatellite} will lose signal in 1 minute.`);
+          setTtsStatus((p) => ({ ...p, oneMinBeforeLOS: true }));
+          setTtsCount((c) => c + 1);
+        }
+
+        // LOS
+        if (losDiff <= 0 && ttsStatus.inRange && !ttsStatus.los && ttsCount < 3) {
+          triggerTTS(`Satellite ${selectedSatellite} has lost signal.`);
+          setTtsStatus((p) => ({ ...p, los: true }));
+          setTtsCount((c) => c + 1);
+        }
+
+        // Reset setelah LOS
+        if (losDiff <= 0 && ttsStatus.los) {
+          setTtsStatus({
+            prePass: false,
+            inRange: false,
+            oneMinBeforeLOS: false,
+            los: false,
+          });
+          setTtsCount(0); // reset counter
+        }
       }
 
       if (isConnected) {
