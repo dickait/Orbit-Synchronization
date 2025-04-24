@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import NavBar from "./components/NavBar";
 import TabsSidebar from "./components/TabSideBar";
 import TopNavBar from "./components/TopNavBar";
@@ -35,6 +35,7 @@ function App() {
   const [preparedPass, setPreparedPass] = useState(false);
   const [epochTLEDate, setEpochTLEDate] = useState("");
   const [orbitPositions, setOrbitPositions] = useState([]);
+  const [isFetchingPasses, setIsFetchingPasses] = useState(false);
 
   const [satellites, setSatellites] = useState([]);
   const [tleSources, setTLESources] = useState([]);
@@ -70,8 +71,6 @@ function App() {
     los: false,
   });
 
-  const [ttsCount, setTtsCount] = useState(0);
-
   const handleToggleTabs = () => {
     setShowTabs((prev) => {
       console.log("showTabs akan menjadi:", !prev);
@@ -79,22 +78,79 @@ function App() {
     });
   };
 
+  // Fungsi untuk memformat waktu UTC
+  function formatUTC(date) {
+    return date.toISOString().replace("T", " ").replace("Z", "").split(".")[0] + " UTC";
+  }
+
+  // Format selisih waktu ke `h m s`
+  const formatTimeDifference = (diffMs) => {
+    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+    const minutes = Math.floor((diffMs / (1000 * 60)) % 60);
+    const seconds = Math.floor((diffMs / 1000) % 60);
+    return `${hours}h ${minutes}m ${seconds}s`;
+  };
+
+  // Format selisih waktu ke menit dan detik untuk TTS
+  const formatTimeForTTS = (diffMs) => {
+    const minutes = Math.floor(diffMs / (1000 * 60));
+    const seconds = Math.floor((diffMs / 1000) % 60);
+    let timeString = "";
+    if (minutes > 0) {
+      timeString += `${minutes} minute${minutes > 1 ? "s" : ""}`;
+    }
+    if (seconds > 0) {
+      timeString += `${minutes > 0 ? " and " : ""}${seconds} second${seconds > 1 ? "s" : ""}`;
+    }
+    return timeString || "less than a second";
+  };
+
   // Fungsi untuk memicu TTS menggunakan Web Speech API
   const triggerTTS = (message) => {
     if (!window.speechSynthesis) {
       console.warn("Web Speech API is not supported in this browser.");
+      setNotification("TTS not supported in this browser.");
+      setTimeout(() => setNotification(null), 3000);
       return;
     }
     try {
       const utterance = new SpeechSynthesisUtterance(message);
-      utterance.lang = "en-US"; // Bahasa (bisa diubah, misalnya "id-ID" untuk Indonesia)
-      utterance.rate = 1.0; // Kecepatan bicara
-      utterance.volume = 1.0; // Volume
-      utterance.pitch = 1.0; // Nada
+      utterance.lang = "en-US";
+      utterance.rate = 1.0;
+      utterance.volume = 1.0;
+      utterance.pitch = 1.0;
       window.speechSynthesis.speak(utterance);
       console.log(`TTS triggered: ${message}`);
     } catch (error) {
       console.warn(`TTS error: ${error.message}`);
+    }
+  };
+
+  // Fungsi untuk menyalakan alert TTS 3 kali berdasarkan jenis alert
+  const triggerTTSAlert = async (alertType, aosDiff = 0) => {
+    let message = "";
+    switch (alertType) {
+      case "prePass":
+        message = `Pre-pass alert: Satellite ${selectedSatellite} will be in range in ${formatTimeForTTS(aosDiff)} for ${selectedObserver}.`;
+        break;
+      case "inRange":
+        message = `Satellite ${selectedSatellite} is now in range for ${selectedObserver}.`;
+        break;
+      case "oneMinBeforeLOS":
+        message = `Warning: Satellite ${selectedSatellite} will lose signal in 1 minute from ${selectedObserver}.`;
+        break;
+      case "los":
+        message = `Satellite ${selectedSatellite} has lost signal from ${selectedObserver}.`;
+        break;
+      default:
+        console.warn(`Unknown alert type: ${alertType}`);
+        return;
+    }
+
+    // Putar TTS sebanyak 3 kali dengan jeda
+    for (let i = 0; i < 3; i++) {
+      triggerTTS(message);
+      await new Promise((resolve) => setTimeout(resolve, 3000)); // Jeda 3 detik
     }
   };
 
@@ -120,19 +176,6 @@ function App() {
   // Fungsi untuk memperbarui waktu aktivitas terakhir
   const updateLastActivity = () => {
     setLastActivity(Date.now());
-  };
-
-  // Fungsi untuk memformat waktu UTC
-  function formatUTC(date) {
-    return date.toISOString().replace("T", " ").replace("Z", "").split(".")[0] + " UTC";
-  }
-
-  // Format selisih waktu ke `h m s`
-  const formatTimeDifference = (diffMs) => {
-    const hours = Math.floor(diffMs / (1000 * 60 * 60));
-    const minutes = Math.floor((diffMs / (1000 * 60)) % 60);
-    const seconds = Math.floor((diffMs / 1000) % 60);
-    return `${hours}h ${minutes}m ${seconds}s`;
   };
 
   // Fungsi untuk memuat sumber TLE
@@ -367,7 +410,7 @@ function App() {
     }
   };
 
-  const fetchSatellitePositionForObserver = async () => {
+  const fetchSatellitePositionForObserver = useCallback(async () => {
     if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
     try {
       const position = await window.electronAPI.getSatellitePositionForObserver(selectedSatellite, selectedObserver, selectedTLESource);
@@ -375,14 +418,13 @@ function App() {
         setErrorMessage(`Error fetching satellite position: ${position.error}`);
       } else {
         satellitePositionRef.current = position;
-        // console.log("Updated satellite position:", position);
       }
     } catch (error) {
       setErrorMessage(`Error fetching satellite position: ${error.message}`);
     }
-  };
+  }, [selectedTLESource, selectedSatellite, selectedObserver]);
 
-  const fetchSatelliteOrbitPositionsForObserver = async () => {
+  const fetchSatelliteOrbitPositionsForObserver = useCallback(async () => {
     if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
     try {
       const now = new Date();
@@ -396,9 +438,9 @@ function App() {
     } catch (error) {
       setErrorMessage(`Error fetching orbit positions: ${error.message}`);
     }
-  };
+  }, [selectedTLESource, selectedSatellite, selectedObserver]);
 
-  const fetchSatellitePassesForObserver = async () => {
+  const fetchSatellitePassesForObserver = useCallback(async () => {
     if (!selectedTLESource || !selectedSatellite || !selectedObserver) return;
     try {
       const now = new Date();
@@ -413,9 +455,9 @@ function App() {
     } catch (error) {
       setErrorMessage(`Error fetching satellite passes: ${error.message}`);
     }
-  };
+  }, [selectedTLESource, selectedSatellite, selectedObserver]);
 
-  const fetchEpochTLEDate = async () => {
+  const fetchEpochTLEDate = useCallback(async () => {
     if (!selectedTLESource || !selectedSatellite) return;
     try {
       const epochTLEDate = await window.electronAPI.getEpochTLEDate(selectedSatellite, selectedTLESource);
@@ -427,20 +469,15 @@ function App() {
     } catch (error) {
       setErrorMessage(`Error fetching epoch TLE date: ${error.message}`);
     }
-  };
+  }, [selectedTLESource, selectedSatellite]);
 
   // Fungsi untuk memeriksa apakah satelit telah melewati titik terakhir orbit path
   const checkOrbitPathCompletion = () => {
     if (!orbitPositions.length || !satellitePositionRef.current) return false;
 
-    // Ambil waktu dari titik terakhir orbit path
     const lastOrbitPoint = orbitPositions[orbitPositions.length - 1];
     const lastOrbitTime = new Date(lastOrbitPoint.time);
-
-    // Waktu saat ini
     const now = new Date();
-
-    // Jika waktu saat ini melebihi waktu titik terakhir, orbit path perlu diperbarui
     return now >= lastOrbitTime;
   };
 
@@ -475,9 +512,9 @@ function App() {
 
   const sendCommandAuto = async () => {
     if (!isConnected || trackingMode !== "auto") return;
-    console.log("📡 [AUTO] Checking isInRange:", isInRange);
+    // console.log("📡 [AUTO] Checking isInRange:", isInRange);
     if (!isInRange) {
-      console.log("🚫 [AUTO] Command not sent: Out of range");
+      // console.log("🚫 [AUTO] Command not sent: Out of range");
       return;
     }
     if (!satellitePositionRef.current) return;
@@ -489,7 +526,7 @@ function App() {
 
     const command = `AZ${azimuth}EL${elevation}`;
     try {
-      console.log("🚀 [AUTO] Sending Command:", command);
+      // console.log("🚀 [AUTO] Sending Command:", command);
       await window.electronAPI.sendCommand(command);
     } catch (error) {
       setErrorMessage(`Error sending auto command: ${error.message}`);
@@ -565,12 +602,23 @@ function App() {
 
   useEffect(() => {
     if (!isLoading) {
+      setIsFetchingPasses(true);
       fetchSatellitePositionForObserver();
-      fetchSatellitePassesForObserver();
+      fetchSatellitePassesForObserver().finally(() => setIsFetchingPasses(false));
       fetchSatelliteOrbitPositionsForObserver();
       fetchEpochTLEDate();
     }
-  }, [selectedSatellite, selectedObserver, selectedTLESource, isLoading, tleUpdateTrigger]);
+  }, [
+    selectedSatellite,
+    selectedObserver,
+    selectedTLESource,
+    isLoading,
+    tleUpdateTrigger,
+    fetchSatellitePositionForObserver,
+    fetchSatellitePassesForObserver,
+    fetchSatelliteOrbitPositionsForObserver,
+    fetchEpochTLEDate,
+  ]);
 
   useEffect(() => {
     if (!isConnected) {
@@ -579,9 +627,29 @@ function App() {
     }
   }, [isConnected]);
 
+  // Reset state terkait saat selectedObserver atau selectedSatellite berubah
+  useEffect(() => {
+    window.speechSynthesis.cancel(); // Batalkan semua TTS yang sedang berjalan
+    setTtsStatus({
+      prePass: false,
+      inRange: false,
+      oneMinBeforeLOS: false,
+      los: false,
+    });
+    setIsInRange(false);
+    setPasses([]);
+    setNextPass(null);
+    setTimeToAOS("N/A");
+    setTimeToLOS("N/A");
+    setPreparedPass(false);
+    setPreparedAzimuth("N/A");
+    setPreparedElevation("N/A");
+    console.log("📡 Reset ttsStatus, isInRange, passes, nextPass, timeToAOS, timeToLOS, and preparedPass due to change in selectedSatellite or selectedObserver");
+  }, [selectedSatellite, selectedObserver]);
+
   useEffect(() => {
     if (trackingMode === "auto") {
-      console.log("🔄 Switching from MANUAL to AUTO: Resetting manual azimuth and elevation to 0.");
+      // console.log("🔄 Switching from MANUAL to AUTO: Resetting manual azimuth and elevation to 0.");
       setManualAzimuth(0);
       setManualElevation(0);
       setCommandSent("N/A");
@@ -591,7 +659,7 @@ function App() {
         const aosTime = new Date(nextPass.riseTime);
         const timeToAOS = aosTime - now;
 
-        console.log(`⏳ Time to next AOS: ${timeToAOS / 60000} minutes`);
+        // console.log(`⏳ Time to next AOS: ${timeToAOS / 60000} minutes`);
 
         if (timeToAOS <= 300000 && timeToAOS > 0) {
           console.log("📡 Preparing antenna for next pass...");
@@ -602,11 +670,11 @@ function App() {
           setPreparedElevation(Math.round(riseEl));
           sendCommandAuto();
         } else {
-          if (isInRange) {
-            console.log("Satellite is in range, but next pass is still too far, waiting...");
-          } else {
-            console.log("🛑 Satellite is out of range, waiting...");
-          }
+          // if (isInRange) {
+          //   console.log("Satellite is in range, but next pass is still too far, waiting...");
+          // } else {
+          //   console.log("🛑 Satellite is out of range, waiting...");
+          // }
           setPreparedPass(false);
           setPreparedAzimuth("N/A");
           setPreparedElevation("N/A");
@@ -624,11 +692,11 @@ function App() {
       setPreparedElevation("N/A");
       setNextPass(null);
     }
-  }, [trackingMode]);
+  }, [trackingMode, nextPass, isInRange, sendCommandAuto]);
 
   useEffect(() => {
     if (!isInRange) {
-      console.log("🚫 Satellite is out of range. Resetting tracking.");
+      // console.log("🚫 Satellite is out of range. Resetting tracking.");
       if (!nextPass) {
         setPreparedPass(false);
         setPreparedAzimuth(0);
@@ -640,10 +708,6 @@ function App() {
   }, [isInRange, nextPass]);
 
   useEffect(() => {
-    if (!isInRange || selectedSatellite || selectedObserver) {
-      fetchSatellitePassesForObserver();
-    }
-
     if (!isInRange && isConnected && trackingMode === "auto") {
       window.electronAPI
         .sendCommand("AZ0EL0")
@@ -654,14 +718,21 @@ function App() {
           setErrorMessage(`⚠️ Error parking antenna: ${error.message}`);
         });
     }
-  }, [selectedSatellite, selectedObserver, isInRange, trackingMode]);
+  }, [isInRange, isConnected, trackingMode]);
 
   useEffect(() => {
+    if (isFetchingPasses) {
+      console.log("⏳ Waiting for passes to be fetched...");
+      return;
+    }
+
     if (!passes || passes.length === 0) {
       setNextPass(null);
       setTimeToAOS("N/A");
       setTimeToLOS("N/A");
       setIsInRange(false);
+      setTtsStatus({ prePass: false, inRange: false, oneMinBeforeLOS: false, los: false });
+      console.log("📡 No passes available, resetting all TTS-related states");
       return;
     }
 
@@ -686,11 +757,58 @@ function App() {
       setTimeToLOS(losDiff > 0 ? formatTimeDifference(losDiff) : "Now");
 
       const isNowInRange = now >= aosTime && now <= losTime;
-      setIsInRange(isNowInRange);
+
+      // Stabilisasi isInRange dengan toleransi
+      if (isNowInRange !== isInRange) {
+        console.log(`📡 isInRange changed: ${isInRange} -> ${isNowInRange}`);
+        setIsInRange(isNowInRange);
+      }
+
+      // Logika untuk alert TTS
+      if (selectedSatellite && selectedObserver) {
+        // In-range: Saat satelit dalam jangkauan
+        if (isNowInRange && !ttsStatus.inRange) {
+          triggerTTSAlert("inRange");
+          setTtsStatus((prev) => ({ ...prev, inRange: true, prePass: false }));
+          console.log("📡 inRange alert triggered:", ttsStatus);
+        }
+
+        // Pre-pass: 5 menit sebelum AOS, hanya jika tidak dalam jangkauan
+        if (aosDiff <= 300000 && aosDiff > 5000 && !ttsStatus.prePass && !isNowInRange) {
+          console.log("📡 Pre-pass alert triggered:", aosDiff, ttsStatus.prePass);
+          triggerTTSAlert("prePass", aosDiff);
+          setTtsStatus((prev) => ({ ...prev, prePass: true }));
+        }
+
+        // 1 menit sebelum LOS
+        if (losDiff <= 60000 && losDiff > 0 && isNowInRange && !ttsStatus.oneMinBeforeLOS) {
+          triggerTTSAlert("oneMinBeforeLOS");
+          setTtsStatus((prev) => ({ ...prev, oneMinBeforeLOS: true }));
+          console.log("📡 oneMinBeforeLOS alert triggered:", ttsStatus);
+        }
+
+        // LOS: Saat satelit kehilangan sinyal
+        if (!isNowInRange && ttsStatus.inRange && !ttsStatus.los) {
+          triggerTTSAlert("los");
+          setTtsStatus((prev) => ({ ...prev, los: true, inRange: false }));
+          console.log("📡 los alert triggered:", ttsStatus);
+        }
+
+        // Reset status TTS setelah LOS untuk pass berikutnya
+        if (!isNowInRange && ttsStatus.los) {
+          setTtsStatus({
+            prePass: false,
+            inRange: false,
+            oneMinBeforeLOS: false,
+            los: false,
+          });
+          console.log("📡 ttsStatus reset after LOS:", ttsStatus);
+        }
+      }
 
       if (isConnected && trackingMode === "auto" && aosDiff <= 300000 && aosDiff > 0 && !preparedPass) {
         const { riseAz, riseEl } = closestPass;
-        console.log(closestPass);
+        console.log("📡 Preparing antenna for next pass:", closestPass);
         const command = `AZ${Math.round(riseAz)}EL${Math.round(riseEl)}`;
 
         window.electronAPI
@@ -712,8 +830,10 @@ function App() {
     } else {
       setNextPass(null);
       setIsInRange(false);
+      setTtsStatus({ prePass: false, inRange: false, oneMinBeforeLOS: false, los: false });
+      console.log("📡 No future passes, resetting all TTS-related states");
     }
-  }, [passes, currentTime, isConnected, nextPass, preparedPass, trackingMode]);
+  }, [passes, currentTime, isConnected, nextPass, preparedPass, trackingMode, selectedSatellite, selectedObserver, ttsStatus, isFetchingPasses]);
 
   useEffect(() => {
     if (isConnected && trackingMode === "auto" && preparedPass) {
@@ -737,51 +857,6 @@ function App() {
       if (checkOrbitPathCompletion()) {
         console.log("Satellite has passed the last orbit point. Refreshing orbit path...");
         updateOrbitPath();
-      }
-
-      // Logika untuk alarm TTS
-      if (nextPass && selectedSatellite && selectedObserver) {
-        const aosDiff = new Date(nextPass.riseTime) - new Date(currentTime);
-        const losDiff = new Date(nextPass.setTime) - new Date(currentTime);
-
-        // Pre-pass: 5 menit sebelum AOS
-        if (aosDiff <= 300000 && aosDiff > 0 && !ttsStatus.prePass && ttsCount < 3) {
-          triggerTTS(`Pre-pass alert: Satellite ${selectedSatellite} will be in range in 5 minutes.`);
-          setTtsStatus((p) => ({ ...p, prePass: true }));
-          setTtsCount((c) => c + 1);
-        }
-
-        // In-range
-        if (isInRange && !ttsStatus.inRange && ttsCount < 3) {
-          triggerTTS(`Satellite ${selectedSatellite} is now in range.`);
-          setTtsStatus((p) => ({ ...p, inRange: true }));
-          setTtsCount((c) => c + 1);
-        }
-
-        // 1 menit sebelum LOS
-        if (losDiff <= 60000 && losDiff > 0 && isInRange && !ttsStatus.oneMinBeforeLOS && ttsCount < 3) {
-          triggerTTS(`Warning: Satellite ${selectedSatellite} will lose signal in 1 minute.`);
-          setTtsStatus((p) => ({ ...p, oneMinBeforeLOS: true }));
-          setTtsCount((c) => c + 1);
-        }
-
-        // LOS
-        if (losDiff <= 0 && ttsStatus.inRange && !ttsStatus.los && ttsCount < 3) {
-          triggerTTS(`Satellite ${selectedSatellite} has lost signal.`);
-          setTtsStatus((p) => ({ ...p, los: true }));
-          setTtsCount((c) => c + 1);
-        }
-
-        // Reset setelah LOS
-        if (losDiff <= 0 && ttsStatus.los) {
-          setTtsStatus({
-            prePass: false,
-            inRange: false,
-            oneMinBeforeLOS: false,
-            los: false,
-          });
-          setTtsCount(0); // reset counter
-        }
       }
 
       if (isConnected) {
@@ -814,7 +889,7 @@ function App() {
         window.electronAPI.removeSerialDataListener();
       }
     };
-  }, [isConnected, selectedSatellite, selectedObserver, trackingMode, isInRange, orbitPositions]);
+  }, [isConnected, selectedSatellite, selectedObserver, trackingMode, isInRange, orbitPositions, fetchSatellitePositionForObserver]);
 
   return (
     <div className="flex flex-col h-screen relative">
@@ -839,7 +914,7 @@ function App() {
         fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
         setEpochTLEDate={setEpochTLEDate}
         ports={ports}
-        setPorts={setPorts} // Pastikan ini ada
+        setPorts={setPorts}
         selectedPortRef={selectedPortRef}
         isConnected={isConnected}
         setIsConnected={setIsConnected}
