@@ -488,6 +488,75 @@ function App() {
     }
   };
 
+  const speak = (text) => {
+    {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 1;
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  const passCountRef = useRef(0);
+  const inRangeCountRef = useRef(0);
+  const losCountRef = useRef(0);
+  const preLosCountRef = useRef(0); // new counter
+
+  // reset all counters whenever sat/observer/nextPass changes
+  useEffect(() => {
+    passCountRef.current = 0;
+    inRangeCountRef.current = 0;
+    losCountRef.current = 0;
+    preLosCountRef.current = 0;
+  }, [selectedSatellite, selectedObserver, nextPass]);
+
+  const formatTimeForTTS = (diffMs) => {
+    const minutes = Math.floor(diffMs / (1000 * 60));
+    const seconds = Math.floor((diffMs / 1000) % 60);
+    let timeString = "";
+    if (minutes > 0) {
+      timeString += `${minutes} minute${minutes > 1 ? "s" : ""}`;
+    }
+    if (seconds > 0) {
+      timeString += `${minutes > 0 ? " and " : ""}${seconds} second${seconds > 1 ? "s" : ""}`;
+    }
+    return timeString || "less than a second";
+  };
+
+  useEffect(() => {
+    // Pre-pass ready (up to 3x)
+    if (!isInRange) {
+      if (preparedPass && passCountRef.current < 1) {
+        window.speechSynthesis.cancel();
+        speak(
+          `Pre-pass alert: Satellite ${selectedSatellite} will be in range in ${formatTimeForTTS(new Date(nextPass.riseTime) - new Date(currentTime))} for ${selectedObserver}`
+        );
+        passCountRef.current += 1;
+      }
+    }
+
+    // Satellite enters range (up to 3x)
+    if (isInRange && inRangeCountRef.current < 1) {
+      window.speechSynthesis.cancel();
+      speak(`Satellite ${selectedSatellite} is now in range for ${selectedObserver}`);
+      inRangeCountRef.current += 1;
+    }
+
+    // 1 minute before LOS (up to 3x)
+    if (nextPass) {
+      const msToLOS = new Date(nextPass.setTime) - new Date(currentTime);
+      if (msToLOS <= 60_000 && msToLOS > 5_000 && preLosCountRef.current < 1) {
+        window.speechSynthesis.cancel();
+        speak(`Satellite ${selectedSatellite} will lose line of sight in one minute for ${selectedObserver}`);
+        preLosCountRef.current += 1;
+      }
+      if (msToLOS <= 4_000 && msToLOS > 0 && losCountRef.current < 1) {
+        window.speechSynthesis.cancel();
+        speak(`Satellite ${selectedSatellite} has passed line of sight for ${selectedObserver}`);
+      }
+    }
+  }, [preparedPass, isInRange, currentTime, nextPass, preparedAzimuth, preparedElevation]);
+
   useEffect(() => {
     const initializeApp = async () => {
       setIsLoading(true);
@@ -520,21 +589,16 @@ function App() {
     };
   }, []);
 
-  // Logika inaktivitas
   useEffect(() => {
-    const interval = setInterval(() => {
-      const currentTimeDate = new Date(currentTime);
-      const currentTimestamp = currentTimeDate.getTime();
-      const timeSinceLastActivity = currentTimestamp - lastActivity;
-      const inactivityThreshold = 60 * 1000;
+    const inactivityThreshold = 60 * 1000; // 1 menit
+    // Setelah lastActivity berubah, jadwalkan resetView sekali setelah threshold
+    const timeoutId = setTimeout(() => {
+      resetView();
+    }, inactivityThreshold);
 
-      if (timeSinceLastActivity >= inactivityThreshold) {
-        resetView();
-      }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [currentTime, lastActivity]);
+    // Saat lastActivity berubah (ada aktivitas baru), batalkan timeout sebelumnya
+    return () => clearTimeout(timeoutId);
+  }, [lastActivity]);
 
   useEffect(() => {
     if (!isLoading) {

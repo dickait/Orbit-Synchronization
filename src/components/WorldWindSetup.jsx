@@ -189,13 +189,13 @@ const WorldWindSetup = forwardRef(({ selectedSatellite, orbitPositions, satellit
     polygon.attributes = polygonAttributes;
 
     coverageLayer.addRenderable(polygon);
-    console.log("Satellite coverage updated with center:", center, "altitude:", altitudeKm, "radius:", radiusKm);
+    // console.log("Satellite coverage updated with center:", center, "altitude:", altitudeKm, "radius:", radiusKm);
 
     if (selectedObserver && observers) {
       const observer = observers.find((obs) => obs.name === selectedObserver);
       if (observer && observer.latitude != null && observer.longitude != null) {
         const distanceToObserver = calculateGeodesicDistance(center.latitude, center.longitude, observer.latitude, observer.longitude);
-        console.log("Geodesic distance from satellite to observer:", distanceToObserver, "km", "(should be close to radius:", radiusKm, "km at AOS)");
+        // console.log("Geodesic distance from satellite to observer:", distanceToObserver, "km", "(should be close to radius:", radiusKm, "km at AOS)");
       }
     }
 
