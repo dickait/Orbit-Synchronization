@@ -186,10 +186,45 @@ const NavBar = ({
             />
           </div>
 
-          <input type="radio" name="config_tabs" className="tab" aria-label="Setting" />
-          <div className="tab-content bg-base-100 p-4 rounded-lg">
-            <h3 className="text-lg font-bold">Setting</h3>
-            <p>Setting content goes here.</p>
+          <input type="radio" name="config_tabs" className="tab" aria-label="About" />
+          <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div>
+                  <h4 className="font-semibold text-lg">Satellite Technology Application</h4>
+                  <p className="text-sm">Version: v25.0.0</p>
+                </div>
+                <div>
+                  <p>Developed by:</p>
+                  <p className="font-medium">Research Center for Satellite Technology</p>
+                  <p>National Research and Innovation Agency (BRIN)</p>
+                  <p>Indonesia</p>
+                </div>
+                <div>
+                  <p>© Copyright 2025. All Rights Reserved.</p>
+                </div>
+              </div>
+              <div className="space-y-4">
+                <div className="pt-2 border-t border-gray-200">
+                  <p className="text-sm">
+                    Contact:{" "}
+                    <a href="mailto:satellite-tech@brin.go.id" className="link link-primary">
+                      satellite-tech@brin.go.id
+                    </a>
+                  </p>
+                  <p className="text-sm">
+                    Website:{" "}
+                    <a href="https://www.brin.go.id" className="link link-primary">
+                      www.brin.go.id
+                    </a>
+                  </p>
+                </div>
+                <div className="text-xs text-gray-500">
+                  <p>This software is developed for research and innovation purposes.</p>
+                  <p>Unauthorized distribution or modification is prohibited.</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

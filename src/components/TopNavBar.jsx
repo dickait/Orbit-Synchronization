@@ -46,7 +46,7 @@ const TopNavBar = ({
   };
 
   const isTLEOutdated = () => {
-    return getDayDifference() > 10;
+    return getDayDifference() > 3;
   };
 
   const handleUpdateTLE = async () => {
@@ -264,7 +264,7 @@ const TopNavBar = ({
             <div className="flex items-center gap-1">
               <span className={`font-semibold text-xs ${isTLEOutdated() ? "text-error" : "text-base-content"}`}>
                 ☰ TLE Epoch: {epochTLE}
-                {isTLEOutdated() && selectedSatellite && <span className="text-error">{" (TLE is old > 10 days)"}</span>}
+                {isTLEOutdated() && selectedSatellite && <span className="text-error">{" (TLE is old > 3 days)"}</span>}
               </span>
             </div>
           </div>
