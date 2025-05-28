@@ -7,231 +7,315 @@ import SatelliteManager from "./SatelliteManager";
 import AntennaManager from "./AntennaManager";
 
 const NavBar = ({
-  currentAzimuth,
-  currentElevation,
-  trackingMode,
-  satellitePositionRef,
-  manualAzimuth,
-  manualElevation,
-  isConnected,
-  preparedPass,
-  preparedAzimuth,
-  preparedElevation,
-  isInRange,
-  commandSent,
-  satellitePosition,
-  nextPass,
-  timeToAOS,
-  timeToLOS,
-  selectedObserver,
-  setSelectedObserver,
-  selectedSatellite,
-  setSelectedSatellite,
-  observers,
-  newObserver,
-  setNewObserver,
-  editObserver,
-  setEditObserver,
-  handleAddObserver,
-  handleUpdateObserver,
-  handleEditObserver,
-  handleDeleteObserver,
-  satellites,
-  tleSources,
-  newTLESource,
-  setNewTLESource,
-  editTLESource,
-  setEditTLESource,
-  selectedTLESource,
-  setSelectedTLESource,
-  handleAddTLESource,
-  handleUpdateTLESource,
-  handleEditTLESource,
-  handleDeleteTLESource,
-  loadSatellitesFromSource,
-  notification,
-  epochTLEDate,
-  ports,
-  setPorts,
-  selectedPortRef,
-  setIsConnected,
-  isConnecting,
-  setIsConnecting,
-  setErrorMessage,
-  setTrackingMode,
-  sendCommandManual,
-  setCommandSent,
-  setManualAzimuth,
-  setManualElevation,
-  handleUpdateTLE,
-  setNotification,
-  setEpochTLEDate,
-  fetchSatellitePositionForObserver,
-  fetchSatellitePassesForObserver,
-  setTleUpdateTrigger,
+    currentAzimuth,
+    currentElevation,
+    trackingMode,
+    satellitePositionRef,
+    manualAzimuth,
+    manualElevation,
+    isConnected,
+    preparedPass,
+    preparedAzimuth,
+    preparedElevation,
+    isInRange,
+    commandSent,
+    satellitePosition,
+    nextPass,
+    timeToAOS,
+    timeToLOS,
+    selectedObserver,
+    setSelectedObserver,
+    selectedSatellite,
+    setSelectedSatellite,
+    observers,
+    newObserver,
+    setNewObserver,
+    editObserver,
+    setEditObserver,
+    handleAddObserver,
+    handleUpdateObserver,
+    handleEditObserver,
+    handleDeleteObserver,
+    satellites,
+    tleSources,
+    newTLESource,
+    setNewTLESource,
+    editTLESource,
+    setEditTLESource,
+    selectedTLESource,
+    setSelectedTLESource,
+    handleAddTLESource,
+    handleUpdateTLESource,
+    handleEditTLESource,
+    handleDeleteTLESource,
+    loadSatellitesFromSource,
+    notification,
+    epochTLEDate,
+    ports,
+    setPorts,
+    selectedPortRef,
+    setIsConnected,
+    isConnecting,
+    setIsConnecting,
+    setErrorMessage,
+    setTrackingMode,
+    sendCommandManual,
+    setCommandSent,
+    setManualAzimuth,
+    setManualElevation,
+    handleUpdateTLE,
+    setNotification,
+    setEpochTLEDate,
+    fetchSatellitePositionForObserver,
+    fetchSatellitePassesForObserver,
+    setTleUpdateTrigger,
 }) => {
-  const [showTabs, setShowTabs] = useState(false);
+    const [showTabs, setShowTabs] = useState(false);
 
-  return (
-    <div className="w-full flex flex-col z-50">
-      <nav className="navbar bg-base-200 shadow-lg border-t border-gray-300 p-2">
-        <div className="flex flex-row items-center justify-between w-full">
-          <div className="flex justify-center w-4/12">
-            <AntennaPositionNavbar
-              currentAzimuth={currentAzimuth}
-              currentElevation={currentElevation}
-              trackingMode={trackingMode}
-              satellitePositionRef={satellitePositionRef}
-              manualAzimuth={manualAzimuth}
-              manualElevation={manualElevation}
-              isConnected={isConnected}
-              preparedPass={preparedPass}
-              preparedAzimuth={preparedAzimuth}
-              preparedElevation={preparedElevation}
-              isInRange={isInRange}
-              commandSent={commandSent}
-            />
-          </div>
-          <div className="flex justify-center w-4/12">
-            <SatelliteInfoNavbar satellitePosition={satellitePosition} />
-          </div>
-          <div className="flex justify-center w-4/12">
-            <SatelliteNextPassesNavbar nextPass={nextPass} timeToAOS={timeToAOS} timeToLOS={timeToLOS} isInRange={isInRange} />
-          </div>
-          <div className="flex justify-center w-1/12 relative z-50">
-            <button
-              className={`btn text-white py-2 px-4 rounded transition-all duration-300 ${showTabs ? "bg-blue-600" : "bg-[#1A77F2]"} hover:bg-[#1565C0]`}
-              onClick={() => {
-                setShowTabs((prev) => !prev);
-              }}
-              id="config-toggle"
+    return (
+        <div className="w-full flex flex-col z-50">
+            <nav className="navbar bg-base-200 shadow-lg border-t border-gray-300 p-2">
+                <div className="flex flex-row items-center justify-between w-full">
+                    <div className="flex justify-center w-4/12">
+                        <AntennaPositionNavbar
+                            currentAzimuth={currentAzimuth}
+                            currentElevation={currentElevation}
+                            trackingMode={trackingMode}
+                            satellitePositionRef={satellitePositionRef}
+                            manualAzimuth={manualAzimuth}
+                            manualElevation={manualElevation}
+                            isConnected={isConnected}
+                            preparedPass={preparedPass}
+                            preparedAzimuth={preparedAzimuth}
+                            preparedElevation={preparedElevation}
+                            isInRange={isInRange}
+                            commandSent={commandSent}
+                        />
+                    </div>
+                    <div className="flex justify-center w-4/12">
+                        <SatelliteInfoNavbar satellitePosition={satellitePosition} />
+                    </div>
+                    <div className="flex justify-center w-4/12">
+                        <SatelliteNextPassesNavbar
+                            nextPass={nextPass}
+                            timeToAOS={timeToAOS}
+                            timeToLOS={timeToLOS}
+                            isInRange={isInRange}
+                        />
+                    </div>
+                    <div className="flex justify-center w-1/12 relative z-50">
+                        <button
+                            className={`btn text-white py-2 px-4 rounded transition-all duration-300 ${
+                                showTabs ? "bg-blue-600" : "bg-[#1A77F2]"
+                            } hover:bg-[#1565C0]`}
+                            onClick={() => {
+                                setShowTabs((prev) => !prev);
+                            }}
+                            id="config-toggle"
+                        >
+                            Setup {showTabs ? "⬇️" : "⬆️"}
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <div
+                className={`config-panel bg-base-100 shadow-lg border-t border-gray-300 transition-all duration-300 ease-in-out overflow-hidden z-40 ${
+                    showTabs ? "h-58 opacity-100" : "h-0 opacity-0"
+                }`}
             >
-              Setup {showTabs ? "⬇️" : "⬆️"}
-            </button>
-          </div>
-        </div>
-      </nav>
+                <div className="tabs tabs-border">
+                    <input
+                        type="radio"
+                        name="config_tabs"
+                        className="tab"
+                        aria-label="Antenna"
+                        defaultChecked
+                    />
+                    <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
+                        <AntennaManager
+                            ports={ports}
+                            setPorts={setPorts}
+                            selectedPortRef={selectedPortRef}
+                            isConnected={isConnected}
+                            setIsConnected={setIsConnected}
+                            isConnecting={isConnecting}
+                            setIsConnecting={setIsConnecting}
+                            setErrorMessage={setErrorMessage}
+                            trackingMode={trackingMode}
+                            setTrackingMode={setTrackingMode}
+                            manualAzimuth={manualAzimuth}
+                            setManualAzimuth={setManualAzimuth}
+                            manualElevation={manualElevation}
+                            setManualElevation={setManualElevation}
+                            sendCommandManual={sendCommandManual}
+                            setCommandSent={setCommandSent}
+                        />
+                    </div>
 
-      <div
-        className={`config-panel bg-base-100 shadow-lg border-t border-gray-300 transition-all duration-300 ease-in-out overflow-hidden z-40 ${
-          showTabs ? "h-58 opacity-100" : "h-0 opacity-0"
-        }`}
-      >
-        <div className="tabs tabs-border">
-          <input type="radio" name="config_tabs" className="tab" aria-label="Antenna" defaultChecked />
-          <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
-            <AntennaManager
-              ports={ports}
-              setPorts={setPorts}
-              selectedPortRef={selectedPortRef}
-              isConnected={isConnected}
-              setIsConnected={setIsConnected}
-              isConnecting={isConnecting}
-              setIsConnecting={setIsConnecting}
-              setErrorMessage={setErrorMessage}
-              trackingMode={trackingMode}
-              setTrackingMode={setTrackingMode}
-              manualAzimuth={manualAzimuth}
-              setManualAzimuth={setManualAzimuth}
-              manualElevation={manualElevation}
-              setManualElevation={setManualElevation}
-              sendCommandManual={sendCommandManual}
-              setCommandSent={setCommandSent}
-            />
-          </div>
+                    <input type="radio" name="config_tabs" className="tab" aria-label="Observer" />
+                    <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
+                        <ObserverManager
+                            observers={observers}
+                            selectedObserver={selectedObserver}
+                            setSelectedObserver={setSelectedObserver}
+                            newObserver={newObserver}
+                            setNewObserver={setNewObserver}
+                            editObserver={editObserver}
+                            setEditObserver={setEditObserver}
+                            handleAddObserver={handleAddObserver}
+                            handleUpdateObserver={handleUpdateObserver}
+                            handleEditObserver={handleEditObserver}
+                            handleDeleteObserver={handleDeleteObserver}
+                        />
+                    </div>
 
-          <input type="radio" name="config_tabs" className="tab" aria-label="Observer" />
-          <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
-            <ObserverManager
-              observers={observers}
-              selectedObserver={selectedObserver}
-              setSelectedObserver={setSelectedObserver}
-              newObserver={newObserver}
-              setNewObserver={setNewObserver}
-              editObserver={editObserver}
-              setEditObserver={setEditObserver}
-              handleAddObserver={handleAddObserver}
-              handleUpdateObserver={handleUpdateObserver}
-              handleEditObserver={handleEditObserver}
-              handleDeleteObserver={handleDeleteObserver}
-            />
-          </div>
+                    <input type="radio" name="config_tabs" className="tab" aria-label="Satellite" />
+                    <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
+                        <SatelliteManager
+                            tleSources={tleSources}
+                            newTLESource={newTLESource}
+                            setNewTLESource={setNewTLESource}
+                            editTLESource={editTLESource}
+                            setEditTLESource={setEditTLESource}
+                            selectedTLESource={selectedTLESource}
+                            setSelectedTLESource={setSelectedTLESource}
+                            satellites={satellites}
+                            selectedSatellite={selectedSatellite}
+                            setSelectedSatellite={setSelectedSatellite}
+                            handleAddTLESource={handleAddTLESource}
+                            handleUpdateTLESource={handleUpdateTLESource}
+                            handleEditTLESource={handleEditTLESource}
+                            handleDeleteTLESource={handleDeleteTLESource}
+                            loadSatellitesFromSource={loadSatellitesFromSource}
+                            epochTLEDate={epochTLEDate}
+                            handleUpdateTLE={handleUpdateTLE}
+                            setNotification={setNotification}
+                            notification={notification}
+                            setEpochTLEDate={setEpochTLEDate}
+                            fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
+                            fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
+                            setTleUpdateTrigger={setTleUpdateTrigger}
+                        />
+                    </div>
 
-          <input type="radio" name="config_tabs" className="tab" aria-label="Satellite" />
-          <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
-            <SatelliteManager
-              tleSources={tleSources}
-              newTLESource={newTLESource}
-              setNewTLESource={setNewTLESource}
-              editTLESource={editTLESource}
-              setEditTLESource={setEditTLESource}
-              selectedTLESource={selectedTLESource}
-              setSelectedTLESource={setSelectedTLESource}
-              satellites={satellites}
-              selectedSatellite={selectedSatellite}
-              setSelectedSatellite={setSelectedSatellite}
-              handleAddTLESource={handleAddTLESource}
-              handleUpdateTLESource={handleUpdateTLESource}
-              handleEditTLESource={handleEditTLESource}
-              handleDeleteTLESource={handleDeleteTLESource}
-              loadSatellitesFromSource={loadSatellitesFromSource}
-              epochTLEDate={epochTLEDate}
-              handleUpdateTLE={handleUpdateTLE}
-              setNotification={setNotification}
-              notification={notification}
-              setEpochTLEDate={setEpochTLEDate}
-              fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
-              fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
-              setTleUpdateTrigger={setTleUpdateTrigger}
-            />
-          </div>
+                    <input type="radio" name="config_tabs" className="tab" aria-label="About" />
+                    <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
+                        <div className="grid grid-cols-1 md:grid-cols-[1.7fr_1.2fr_1fr_1.5fr] gap-4">
+                            <div className="space-y-2">
+                                <div>
+                                    <h4 className="font-semibold text-lg">
+                                        Orbit Synchronization (OrSync)
+                                    </h4>
+                                    <p className="text-sm">Version: v25.0.0</p>
+                                </div>
+                                <div>
+                                    <p>Developed by:</p>
+                                    <p className="font-medium">
+                                        Research Center for Satellite Technology
+                                    </p>
+                                    <p>National Research and Innovation Agency (BRIN), Indonesia</p>
+                                </div>
+                                <div className="text-xs text-gray-500 mt-4">
+                                    <p>© Copyright 2025. All Rights Reserved.</p>
+                                    <p>
+                                        This software is developed for research and innovation
+                                        purposes.
+                                    </p>
+                                    <p>Unauthorized distribution or modification is prohibited.</p>
+                                </div>
+                            </div>
 
-          <input type="radio" name="config_tabs" className="tab" aria-label="About" />
-          <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <div>
-                  <h4 className="font-semibold text-lg">Satellite Technology Application</h4>
-                  <p className="text-sm">Version: v25.0.0</p>
+                            <div className="space-y-2">
+                                <div>
+                                    <h5 className="font-semibold mt-2">Contact Information</h5>
+                                    <div className="space-y-2">
+                                        <p className="text-sm">
+                                            Technical Contact:{" "}
+                                            <a
+                                                href="mailto:satellite-tech@brin.go.id"
+                                                className="link link-primary"
+                                            >
+                                                satellite-tech@brin.go.id
+                                            </a>
+                                        </p>
+                                        <p className="text-sm">
+                                            Website:{" "}
+                                            <a
+                                                href="https://www.brin.go.id"
+                                                className="link link-primary"
+                                            >
+                                                www.brin.go.id
+                                            </a>
+                                        </p>
+                                        <div className="pt-1">
+                                            <p className="text-sm font-medium">Address:</p>
+                                            <p className="text-sm">
+                                                Gedung B.J. Habibie, Jl. M.H. Thamrin No. 8,
+                                                <br />
+                                                Jakarta Pusat 10340
+                                            </p>
+                                        </div>
+                                        <div className="pt-1">
+                                            <p className="text-sm">
+                                                Public Email:{" "}
+                                                <a
+                                                    href="mailto:ppid@brin.go.id"
+                                                    className="link link-primary"
+                                                >
+                                                    ppid@brin.go.id
+                                                </a>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2">
+                                <div>
+                                    <h5 className="font-semibold mt-2">Tools</h5>
+                                    <div className="space-y-2">
+                                        <p className="text-sm">ARS Fox Delta ST12 Support</p>
+                                        <p className="text-xs text-gray-500">
+                                            This software supports ARS Fox Delta ST12 antenna
+                                            controller and communication protocols.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2 border-l border-gray-200 pl-4">
+                                <h5 className="font-semibold mt-2">Version History</h5>
+                                <div className="text-xs space-y-2 max-h-60 overflow-y-auto pr-2">
+                                    <div>
+                                        <p className="font-medium">v25.0.0 (Current)</p>
+                                        <ul className="list-disc pl-4">
+                                            <li>Initial public release</li>
+                                            <li>Basic tracking functionality</li>
+                                            <li>Observer, satellite, and antenna management</li>
+                                            <li>Update TLE from source automatically</li>
+                                            <li>Find satellite pass for observer</li>
+                                            <li>Audio alert for AOS/LOS</li>
+                                            <li>
+                                                Move antenna to a specific azimuth/elevation
+                                                manually
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div>
-                  <p>Developed by:</p>
-                  <p className="font-medium">Research Center for Satellite Technology</p>
-                  <p>National Research and Innovation Agency (BRIN)</p>
-                  <p>Indonesia</p>
-                </div>
-                <div>
-                  <p>© Copyright 2025. All Rights Reserved.</p>
-                </div>
-              </div>
-              <div className="space-y-4">
-                <div className="pt-2 border-t border-gray-200">
-                  <p className="text-sm">
-                    Contact:{" "}
-                    <a href="mailto:satellite-tech@brin.go.id" className="link link-primary">
-                      satellite-tech@brin.go.id
-                    </a>
-                  </p>
-                  <p className="text-sm">
-                    Website:{" "}
-                    <a href="https://www.brin.go.id" className="link link-primary">
-                      www.brin.go.id
-                    </a>
-                  </p>
-                </div>
-                <div className="text-xs text-gray-500">
-                  <p>This software is developed for research and innovation purposes.</p>
-                  <p>Unauthorized distribution or modification is prohibited.</p>
-                </div>
-              </div>
             </div>
-          </div>
-        </div>
-      </div>
 
-      {notification && <div className="fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded shadow-lg animate-fade-in-out">{notification}</div>}
-    </div>
-  );
+            {notification && (
+                <div className="fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded shadow-lg animate-fade-in-out">
+                    {notification}
+                </div>
+            )}
+        </div>
+    );
 };
 
 export default NavBar;
