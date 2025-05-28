@@ -595,7 +595,7 @@ function App() {
                 );
                 preLosCountRef.current += 1;
             }
-            if (msToLOS <= 4_000 && msToLOS > 0 && losCountRef.current < 1) {
+            if (msToLOS <= 1_000 && msToLOS > 0 && losCountRef.current < 1) {
                 window.speechSynthesis.cancel();
                 speak(
                     `Satellite ${selectedSatellite} has passed line of sight for ${selectedObserver}`
