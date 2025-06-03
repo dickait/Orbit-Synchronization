@@ -199,11 +199,11 @@ const AntennaManager = ({
         <div className="form-control py-1">
           <label className="label cursor-pointer">
             <input type="radio" name="trackingMode" value="auto" checked={trackingMode === "auto"} onChange={() => setTrackingMode("auto")} className="radio radio-primary" />
-            <span className="label-text mr-2 text-sm">Auto Track</span>
+            <span className="label-text mr-2 text-sm">Enable Tracking</span>
           </label>
           <label className="label cursor-pointer">
             <input type="radio" name="trackingMode" value="manual" checked={trackingMode === "manual"} onChange={() => setTrackingMode("manual")} className="radio radio-primary" />
-            <span className="label-text mr-2 text-sm">Manual</span>
+            <span className="label-text mr-2 text-sm">Disable Tracking/Move Antenna</span>
           </label>
         </div>
       </div>

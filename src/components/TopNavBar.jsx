@@ -336,7 +336,7 @@ const TopNavBar = ({
                 Disable Tracking
               </option>
               <option value="auto" className="bg-green-500 text-white">
-                Auto Tracking
+                Enable Tracking
               </option>
             </select>
           </div>
