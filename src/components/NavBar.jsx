@@ -5,6 +5,7 @@ import SatelliteNextPassesNavbar from "./SatelliteNextPassesNavbar";
 import ObserverManager from "./ObserverManager";
 import SatelliteManager from "./SatelliteManager";
 import AntennaManager from "./AntennaManager";
+import OrSyncIcon from "../assets/orsync-icon.png";
 
 const NavBar = ({
   currentAzimuth,
@@ -69,8 +70,8 @@ const NavBar = ({
   fetchSatellitePositionForObserver,
   fetchSatellitePassesForObserver,
   setTleUpdateTrigger,
-  baudRate, // Tambahkan prop baudRate
-  setBaudRate, // Tambahkan prop setBaudRate
+  baudRate,
+  setBaudRate,
 }) => {
   const [showTabs, setShowTabs] = useState(false);
 
@@ -139,8 +140,8 @@ const NavBar = ({
               setManualElevation={setManualElevation}
               sendCommandManual={sendCommandManual}
               setCommandSent={setCommandSent}
-              baudRate={baudRate} // Oper baudRate ke AntennaManager
-              setBaudRate={setBaudRate} // Oper setBaudRate ke AntennaManager
+              baudRate={baudRate}
+              setBaudRate={setBaudRate}
             />
           </div>
 
@@ -194,9 +195,12 @@ const NavBar = ({
           <div className="tab-content bg-base-100 pl-4 pr-4 rounded-lg text-sm">
             <div className="grid grid-cols-1 md:grid-cols-[1.7fr_1.2fr_1fr_1.5fr] gap-4">
               <div className="space-y-2">
-                <div>
-                  <h4 className="font-semibold text-lg">Orbit Synchronization (OrSync)</h4>
-                  <p className="text-sm">Version: v25.0.0</p>
+                <div className="flex items-center gap-2">
+                  <img src={OrSyncIcon} alt="OrSync Icon" className="w-10 h-10" />
+                  <div>
+                    <h4 className="font-semibold text-lg">Orbit Synchronization (OrSync)</h4>
+                    <p className="text-sm">Version: v25.0.0</p>
+                  </div>
                 </div>
                 <div>
                   <p>Developed by:</p>
@@ -204,7 +208,7 @@ const NavBar = ({
                   <p>National Research and Innovation Agency (BRIN), Indonesia</p>
                 </div>
                 <div className="text-xs text-gray-500 mt-4">
-                  <p>© Copyright 2025. All Rights Reserved.</p>
+                  <p>© Copyright 2025 All Rights Reserved.</p>
                   <p>This software is developed for research and innovation purposes.</p>
                   <p>Unauthorized distribution or modification is prohibited.</p>
                 </div>

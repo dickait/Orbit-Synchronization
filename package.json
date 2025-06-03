@@ -1,7 +1,7 @@
 {
-  "name": "satpc-brin2",
+  "name": "OrSync",
   "private": true,
-  "version": "1.0.0",
+  "version": "25.0.0",
   "main": "main.js",
   "type": "module",
   "scripts": {
@@ -39,8 +39,8 @@
     "vite": "^6.2.0"
   },
   "build": {
-    "appId": "com.satpc.brin",
-    "productName": "SATPC BRIN",
+    "appId": "com.orsync.brin",
+    "productName": "OrSync (Orbit Synchronization)",
     "win": {
       "target": "nsis",
       "icon": "icon.ico"
