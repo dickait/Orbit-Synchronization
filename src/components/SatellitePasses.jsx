@@ -115,7 +115,7 @@ const SatellitePasses = ({ passes, selectedSatellite, selectedObserver, observer
         const riseTime = new Date(pass.riseTime).toISOString().split("T")[1].split(".")[0];
         const setTime = new Date(pass.setTime).toISOString().split("T")[1].split(".")[0];
         const maxElevation = pass.maxElevation.toFixed(2).replace(".", ",");
-        output += `${riseTime} - ${setTime} | ${maxElevation}°\n`;
+        output += `${riseTime} - ${setTime} UTC | ${maxElevation}°\n`;
       });
       output += "\n";
     });

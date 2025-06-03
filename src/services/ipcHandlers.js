@@ -12,9 +12,6 @@ import { getSerialPorts, openSerialPort, disconnectSerialPort, sendCommand } fro
 import { getAllObservers, getObserverByName, addObserver, updateObserver, deleteObserver } from "./observerService.js";
 import { getTLESources, saveTLESource, readTLEFromSource, editTLESource, deleteTLESource, initializeTLESources, updateTLEFromSource } from "./tleService.js";
 
-// Cache untuk menyimpan daftar satelit
-let satelliteCache = null;
-
 export const registerIpcHandlers = () => {
   // Inisialisasi sumber TLE
   ipcMain.handle("initializeTLESources", async () => {
@@ -53,28 +50,23 @@ export const registerIpcHandlers = () => {
 
   ipcMain.handle("getSatelliteOrbitPositionsForObserver", async (event, satelliteName, observerName, sourceName = "CELESTRAK", startTime) => {
     try {
-      // Ambil data observer
       const observer = await getObserverByName(observerName);
       if (!observer) throw new Error("Observer not found");
 
-      // Ambil data TLE dari source
       const satelliteData = await readTLEFromSource(sourceName);
       const selectedSat = satelliteData.find((sat) => sat.name === satelliteName);
       if (!selectedSat) throw new Error("Satellite not found");
 
-      // Konversi TLE ke satrec
       const satrec = satellite.twoline2satrec(selectedSat.tle1, selectedSat.tle2);
 
-      // Tentukan waktu mulai
       const now = new Date();
       const defaultStartTime = startTime ? new Date(startTime) : now;
-      const timeStep = 240 * 1000; // 4 menit
+      const timeStep = 240 * 1000;
 
       if (isNaN(defaultStartTime.getTime())) {
         throw new Error("Invalid start time");
       }
 
-      // Hitung posisi orbit untuk satu periode orbit
       const orbitPositions = getSatelliteOrbitPositionsForObserver(satrec, observer, defaultStartTime, timeStep);
 
       return orbitPositions;
@@ -86,29 +78,24 @@ export const registerIpcHandlers = () => {
 
   ipcMain.handle("getSatellitePassesForObserver", async (event, satelliteName, observerName, sourceName = "CELESTRAK", startTime, endTime) => {
     try {
-      // Ambil data observer
       const observer = await getObserverByName(observerName);
       if (!observer) throw new Error("Observer not found");
 
-      // Ambil data TLE dari source
-      const satelliteData = await readTLEFromSource(sourceName); // Sesuaikan dengan implementasi Anda
+      const satelliteData = await readTLEFromSource(sourceName);
       const selectedSat = satelliteData.find((sat) => sat.name === satelliteName);
       if (!selectedSat) throw new Error("Satellite not found");
 
-      // Konversi TLE ke satrec
       const satrec = satellite.twoline2satrec(selectedSat.tle1, selectedSat.tle2);
 
-      // Tentukan waktu mulai dan akhir
       const now = new Date();
       const defaultStartTime = startTime ? new Date(startTime) : now;
-      const defaultEndTime = endTime ? new Date(endTime) : new Date(now.getTime() + 24 * 60 * 60 * 1000); // Default 1 hari ke depan
-      const timeStep = 1 * 1000; // 1 menit
+      const defaultEndTime = endTime ? new Date(endTime) : new Date(now.getTime() + 24 * 60 * 60 * 1000);
+      const timeStep = 1 * 1000;
 
       if (isNaN(defaultStartTime.getTime()) || isNaN(defaultEndTime.getTime()) || defaultStartTime >= defaultEndTime) {
         throw new Error("Invalid start or end time");
       }
 
-      // Hitung passes menggunakan fungsi dari satelliteService
       const passes = getSatellitePassesForObserver(defaultStartTime, defaultEndTime, timeStep, satrec, observer);
 
       return passes;
@@ -169,8 +156,8 @@ export const registerIpcHandlers = () => {
     return await getSerialPorts();
   });
 
-  ipcMain.handle("openSerialPort", async (event, portName) => {
-    return await openSerialPort(portName);
+  ipcMain.handle("openSerialPort", async (event, portName, baudRate) => {
+    return await openSerialPort(portName, baudRate); // Terima baudRate sebagai parameter
   });
 
   ipcMain.handle("disconnectSerialPort", async () => {

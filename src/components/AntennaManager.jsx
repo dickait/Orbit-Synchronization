@@ -20,6 +20,7 @@ const AntennaManager = ({
 }) => {
   const [notification, setNotification] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [baudRate, setBaudRate] = useState(9600); // State untuk baud rate, default 9600
 
   useEffect(() => {
     const fetchSerialPorts = async () => {
@@ -68,7 +69,8 @@ const AntennaManager = ({
         setNotification("Disconnected successfully!");
       } else {
         if (!selectedPortRef.current) throw new Error("No serial port selected!");
-        await window.electronAPI.openSerialPort(selectedPortRef.current);
+        if (!baudRate || isNaN(baudRate) || baudRate <= 0) throw new Error("Invalid baud rate!");
+        await window.electronAPI.openSerialPort(selectedPortRef.current, baudRate); // Oper baud rate
         setIsConnected(true);
         setNotification("Connected successfully!");
       }
@@ -84,6 +86,11 @@ const AntennaManager = ({
 
   const handlePortChange = (e) => {
     selectedPortRef.current = e.target.value;
+  };
+
+  const handleBaudRateChange = (e) => {
+    const value = parseInt(e.target.value);
+    setBaudRate(isNaN(value) ? "" : value); // Update state baud rate
   };
 
   const handleRefreshPorts = async () => {
@@ -141,27 +148,41 @@ const AntennaManager = ({
       {/* Column 1: Serial Port Selection and Connect/Disconnect */}
       <div>
         <h4 className="font-semibold mb-2 text-sm">Serial Port Control</h4>
-        <select
-          className="select select-bordered select-sm mb-2 w-full cursor-pointer"
-          onChange={handlePortChange}
-          disabled={isConnected || isConnecting}
-          value={selectedPortRef.current || ""}
-        >
-          <option value="" disabled>
-            Select a port
-          </option>
-          {ports && ports.length > 0 ? (
-            ports.map((port) => (
-              <option key={port.path} value={port.path}>
-                {port.path} {port.manufacturer ? `- ${port.manufacturer}` : ""}
-              </option>
-            ))
-          ) : (
+        <div className="flex gap-2">
+          <p className="text-sm text-gray-700 mb-2">Select Port and Set Baud Rate:</p>
+        </div>
+        <div className="flex gap-2">
+          <select
+            className="select select-bordered select-sm mb-2 w-1/2 cursor-pointer"
+            onChange={handlePortChange}
+            disabled={isConnected || isConnecting}
+            value={selectedPortRef.current || ""}
+          >
             <option value="" disabled>
-              No ports available
+              Select a port
             </option>
-          )}
-        </select>
+            {ports && ports.length > 0 ? (
+              ports.map((port) => (
+                <option key={port.path} value={port.path}>
+                  {port.path} {port.manufacturer ? `- ${port.manufacturer}` : ""}
+                </option>
+              ))
+            ) : (
+              <option value="" disabled>
+                No ports available
+              </option>
+            )}
+          </select>
+          <input
+            type="number"
+            value={baudRate}
+            onChange={handleBaudRateChange}
+            placeholder="Baud Rate"
+            className="input input-bordered input-sm w-1/2 text-center"
+            disabled={isConnected || isConnecting}
+          />
+        </div>
+
         <div className="flex gap-2">
           <button className="btn bg-gray-500 text-white btn-sm flex-1" onClick={handleRefreshPorts} disabled={isRefreshing || isConnecting}>
             {isRefreshing ? "Refreshing..." : "Refresh"}
