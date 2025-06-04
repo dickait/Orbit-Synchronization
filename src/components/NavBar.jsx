@@ -269,9 +269,11 @@ const NavBar = ({
                       <li>Initial public release</li>
                       <li>Basic tracking functionality</li>
                       <li>Observer, satellite, and antenna management</li>
+                      <li>TLE age warning</li>
                       <li>Update TLE from source automatically</li>
                       <li>Find satellite pass for observer</li>
-                      <li>Audio alert for AOS/LOS</li>
+                      <li>Audio alert for Pre-pass, AOS, and LOS</li>
+                      <li>Move antenna for Pre-pass before AOS</li>
                       <li>Move antenna to a specific azimuth/elevation manually</li>
                     </ul>
                   </div>
