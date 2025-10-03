@@ -756,7 +756,7 @@ class ActivationService {
                     valid: false,
                     status: "invalid",
                     error: formatValidation.error,
-                    code: "INVALID_FORMAT"
+                    code: "INVALID_FORMAT",
                 };
             }
 
@@ -779,40 +779,42 @@ class ActivationService {
                         valid: false,
                         status: "not_found",
                         error: "License not found in database",
-                        code: "LICENSE_NOT_FOUND"
+                        code: "LICENSE_NOT_FOUND",
                     };
                 }
 
                 const license = licenseRows[0];
-                
+
                 // Check if license is expired (by date)
                 if (license.valid_until && new Date(license.valid_until) < new Date()) {
                     // Auto-update status to expired if not already
-                    if (license.status !== 'expired') {
+                    if (license.status !== "expired") {
                         await connection.execute(
                             "UPDATE licenses SET status = 'expired' WHERE id = ?",
                             [license.id]
                         );
                         console.log(`📅 License ${licenseKey} auto-updated to expired status`);
                     }
-                    
+
                     return {
                         valid: false,
                         status: "expired",
-                        error: `License has expired on ${new Date(license.valid_until).toLocaleDateString()}`,
+                        error: `License has expired on ${new Date(
+                            license.valid_until
+                        ).toLocaleDateString()}`,
                         code: "LICENSE_EXPIRED",
                         data: {
                             product_name: license.product_name,
                             user_name: license.user_name,
                             valid_until: license.valid_until,
-                            expired_at: license.valid_until
-                        }
+                            expired_at: license.valid_until,
+                        },
                     };
                 }
 
                 // Check license status
                 switch (license.status) {
-                    case 'inactive':
+                    case "inactive":
                         return {
                             valid: true,
                             status: "inactive",
@@ -823,15 +825,15 @@ class ActivationService {
                                 product_name: license.product_name,
                                 user_name: license.user_name,
                                 valid_until: license.valid_until,
-                                license_id: license.id
-                            }
+                                license_id: license.id,
+                            },
                         };
 
-                    case 'active':
+                    case "active":
                         // Check if already activated on this device
                         const deviceFingerprint = await this.generateHardwareFingerprint();
                         const hardwareIdBuffer = Buffer.from(deviceFingerprint, "hex");
-                        
+
                         const [activationRows] = await connection.execute(
                             "SELECT * FROM activations WHERE license_id = ? AND hardware_id = ? AND is_active = 1",
                             [license.id, hardwareIdBuffer]
@@ -848,8 +850,8 @@ class ActivationService {
                                     product_name: license.product_name,
                                     user_name: license.user_name,
                                     valid_until: license.valid_until,
-                                    activated_at: activationRows[0].created_at
-                                }
+                                    activated_at: activationRows[0].created_at,
+                                },
                             };
                         } else {
                             return {
@@ -862,12 +864,12 @@ class ActivationService {
                                     product_name: license.product_name,
                                     user_name: license.user_name,
                                     valid_until: license.valid_until,
-                                    license_id: license.id
-                                }
+                                    license_id: license.id,
+                                },
                             };
                         }
 
-                    case 'revoked':
+                    case "revoked":
                         return {
                             valid: false,
                             status: "revoked",
@@ -876,22 +878,24 @@ class ActivationService {
                             canActivate: false,
                             data: {
                                 product_name: license.product_name,
-                                user_name: license.user_name
-                            }
+                                user_name: license.user_name,
+                            },
                         };
 
-                    case 'expired':
+                    case "expired":
                         return {
                             valid: false,
                             status: "expired",
-                            error: `License has expired on ${new Date(license.valid_until).toLocaleDateString()}`,
+                            error: `License has expired on ${new Date(
+                                license.valid_until
+                            ).toLocaleDateString()}`,
                             code: "LICENSE_EXPIRED",
                             canActivate: false,
                             data: {
                                 product_name: license.product_name,
                                 user_name: license.user_name,
-                                valid_until: license.valid_until
-                            }
+                                valid_until: license.valid_until,
+                            },
                         };
 
                     default:
@@ -900,32 +904,30 @@ class ActivationService {
                             status: "unknown",
                             error: `Unknown license status: ${license.status}`,
                             code: "UNKNOWN_STATUS",
-                            canActivate: false
+                            canActivate: false,
                         };
                 }
-
             } finally {
                 await connection.end();
             }
-
         } catch (error) {
             console.error("❌ License status check failed:", error);
-            
+
             // Handle specific database connection errors
             if (error.message && error.message.includes("connection is in closed state")) {
                 return {
                     valid: false,
                     status: "connection_error",
                     error: "Database connection error. Please try again.",
-                    code: "CONNECTION_ERROR"
+                    code: "CONNECTION_ERROR",
                 };
             }
-            
+
             return {
                 valid: false,
                 status: "error",
                 error: error.message || "License status check failed",
-                code: "CHECK_ERROR"
+                code: "CHECK_ERROR",
             };
         }
     }
@@ -942,14 +944,14 @@ class ActivationService {
 
             // Step 1: Check license status first
             const statusCheck = await this.checkLicenseStatus(licenseKey);
-            
+
             if (!statusCheck.valid && !statusCheck.canActivate) {
                 return {
                     success: false,
                     error: statusCheck.error,
                     code: statusCheck.code,
                     status: statusCheck.status,
-                    data: statusCheck.data || null
+                    data: statusCheck.data || null,
                 };
             }
 
@@ -962,9 +964,9 @@ class ActivationService {
                     valid_until: statusCheck.data.valid_until,
                     device_fingerprint: await this.generateHardwareFingerprint(),
                     status: "active",
-                    activated_at: statusCheck.data.activated_at
+                    activated_at: statusCheck.data.activated_at,
                 };
-                
+
                 await this.saveActivationData(activationData);
                 this.licenseData = activationData;
 
@@ -972,7 +974,7 @@ class ActivationService {
                     success: true,
                     message: "License already activated on this device",
                     data: activationData,
-                    code: "ALREADY_ACTIVATED"
+                    code: "ALREADY_ACTIVATED",
                 };
             }
 
@@ -980,7 +982,7 @@ class ActivationService {
             if (statusCheck.canActivate) {
                 const deviceFingerprint = await this.generateHardwareFingerprint();
                 const connection = await mysql.createConnection(this.config.database);
-                
+
                 try {
                     await connection.beginTransaction();
 
@@ -1014,7 +1016,9 @@ class ActivationService {
                         );
 
                         if (activeCount[0].count >= licenseInfo[0].max_activations) {
-                            throw new Error(`Maximum activations reached (${licenseInfo[0].max_activations})`);
+                            throw new Error(
+                                `Maximum activations reached (${licenseInfo[0].max_activations})`
+                            );
                         }
 
                         // Create new activation
@@ -1026,7 +1030,7 @@ class ActivationService {
                                 licenseId,
                                 hardwareIdBuffer,
                                 os.hostname() || "Unknown",
-                                deviceFingerprint.substring(0, 17)
+                                deviceFingerprint.substring(0, 17),
                             ]
                         );
                         console.log("✅ Created new license activation");
@@ -1042,9 +1046,9 @@ class ActivationService {
                         valid_until: statusCheck.data.valid_until,
                         device_fingerprint: deviceFingerprint,
                         status: "active",
-                        activated_at: new Date().toISOString()
+                        activated_at: new Date().toISOString(),
                     };
-                    
+
                     await this.saveActivationData(activationData);
                     this.licenseData = activationData;
 
@@ -1052,9 +1056,8 @@ class ActivationService {
                         success: true,
                         message: "License activated successfully",
                         data: activationData,
-                        code: "ACTIVATION_SUCCESS"
+                        code: "ACTIVATION_SUCCESS",
                     };
-
                 } catch (error) {
                     await connection.rollback();
                     throw error;
@@ -1062,23 +1065,22 @@ class ActivationService {
                     await connection.end();
                 }
             }
-
         } catch (error) {
             console.error("❌ Smart license activation failed:", error);
-            
+
             // Handle specific database connection errors
             if (error.message && error.message.includes("connection is in closed state")) {
                 return {
                     success: false,
                     error: "Database connection error. Please try again.",
-                    code: "CONNECTION_ERROR"
+                    code: "CONNECTION_ERROR",
                 };
             }
-            
+
             return {
                 success: false,
                 error: error.message || "License activation failed",
-                code: "ACTIVATION_ERROR"
+                code: "ACTIVATION_ERROR",
             };
         }
     }

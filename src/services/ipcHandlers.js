@@ -340,7 +340,7 @@ export const registerIpcHandlers = () => {
                 valid: false,
                 status: "error",
                 error: error.message || "Status check failed",
-                code: "CHECK_ERROR"
+                code: "CHECK_ERROR",
             };
         }
     });
@@ -354,7 +354,7 @@ export const registerIpcHandlers = () => {
             return {
                 success: false,
                 error: error.message || "Activation failed",
-                code: "ACTIVATION_ERROR"
+                code: "ACTIVATION_ERROR",
             };
         }
     });

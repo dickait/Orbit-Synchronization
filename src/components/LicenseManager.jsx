@@ -13,10 +13,10 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
         if (!dateString) return "Unknown";
         try {
             const date = new Date(dateString);
-            return date.toLocaleDateString('id-ID', {
-                year: 'numeric',
-                month: 'long', 
-                day: 'numeric'
+            return date.toLocaleDateString("id-ID", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
             });
         } catch {
             return dateString;
@@ -211,7 +211,9 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                         break;
                     case "LICENSE_REVOKED":
                         setLicenseStatus("revoked");
-                        setError("License has been revoked and cannot be used. Please contact support.");
+                        setError(
+                            "License has been revoked and cannot be used. Please contact support."
+                        );
                         break;
                     case "HARDWARE_CHANGED":
                         setLicenseStatus("error");
@@ -227,11 +229,15 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                     case "LICENSE_INACTIVE":
                         setLicenseStatus("inactive");
                         setShowActivation(true);
-                        setError("License found but inactive. Please activate to use full features.");
+                        setError(
+                            "License found but inactive. Please activate to use full features."
+                        );
                         break;
                     case "CONNECTION_ERROR":
                         setLicenseStatus("error");
-                        setError("Database connection error. Please check your connection and try again.");
+                        setError(
+                            "Database connection error. Please check your connection and try again."
+                        );
                         break;
                     default:
                         setLicenseStatus("error");
@@ -307,7 +313,11 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                 {children}
                 <LicenseActivation
                     onActivationSuccess={handleActivationSuccess}
-                    onSkip={(licenseStatus === "not_activated" || licenseStatus === "inactive") ? handleSkipActivation : null}
+                    onSkip={
+                        licenseStatus === "not_activated" || licenseStatus === "inactive"
+                            ? handleSkipActivation
+                            : null
+                    }
                 />
             </>
         );
@@ -346,57 +356,75 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                             <div className="alert alert-error">
                                 <div className="flex items-start gap-3 w-full">
                                     <div className="flex-shrink-0 mt-0.5">
-                                        <svg 
-                                            xmlns="http://www.w3.org/2000/svg" 
-                                            className="h-5 w-5" 
-                                            fill="none" 
-                                            viewBox="0 0 24 24" 
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            className="h-5 w-5"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
                                             stroke="currentColor"
                                         >
-                                            <path 
-                                                strokeLinecap="round" 
-                                                strokeLinejoin="round" 
-                                                strokeWidth={2} 
-                                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" 
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
                                             />
                                         </svg>
                                     </div>
                                     <div className="flex-1 min-w-0">
                                         <div className="text-sm leading-relaxed mb-3">{error}</div>
-                                        
+
                                         {licenseStatus === "expired" && (
                                             <div className="bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded-lg p-3">
                                                 <div className="flex items-center gap-3">
-                                                    <span className="text-lg flex-shrink-0">💡</span>
+                                                    <span className="text-lg flex-shrink-0">
+                                                        💡
+                                                    </span>
                                                     <div className="flex-1">
-                                                        <div className="font-medium text-sm mb-2">What can you do?</div>
+                                                        <div className="font-medium text-sm mb-2">
+                                                            What can you do?
+                                                        </div>
                                                         <ul className="text-xs space-y-1 opacity-80">
                                                             <li className="flex items-center gap-1">
                                                                 <span>•</span>
-                                                                <span>Contact support for license renewal</span>
+                                                                <span>
+                                                                    Contact support for license
+                                                                    renewal
+                                                                </span>
                                                             </li>
                                                             <li className="flex items-center gap-1">
                                                                 <span>•</span>
-                                                                <span>Visit our website to extend your license</span>
+                                                                <span>
+                                                                    Visit our website to extend your
+                                                                    license
+                                                                </span>
                                                             </li>
                                                             <li className="flex items-center gap-1">
                                                                 <span>•</span>
-                                                                <span>Check if you have other valid licenses</span>
+                                                                <span>
+                                                                    Check if you have other valid
+                                                                    licenses
+                                                                </span>
                                                             </li>
                                                         </ul>
                                                     </div>
                                                 </div>
                                             </div>
                                         )}
-                                        
+
                                         {licenseStatus === "revoked" && (
                                             <div className="bg-info bg-opacity-10 border border-info border-opacity-20 rounded-lg p-3">
                                                 <div className="flex items-center gap-3">
-                                                    <span className="text-lg flex-shrink-0">📞</span>
+                                                    <span className="text-lg flex-shrink-0">
+                                                        📞
+                                                    </span>
                                                     <div className="flex-1">
-                                                        <div className="font-medium text-sm mb-2">Need assistance?</div>
+                                                        <div className="font-medium text-sm mb-2">
+                                                            Need assistance?
+                                                        </div>
                                                         <div className="text-xs opacity-80">
-                                                            Contact our support team for license restoration or clarification
+                                                            Contact our support team for license
+                                                            restoration or clarification
                                                         </div>
                                                     </div>
                                                 </div>
