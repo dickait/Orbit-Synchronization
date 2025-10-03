@@ -7,6 +7,21 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
     const [deviceFingerprint, setDeviceFingerprint] = useState("");
     const [showAdvanced, setShowAdvanced] = useState(false);
 
+    // Helper function to format date in Indonesian locale
+    const formatDate = (dateString) => {
+        if (!dateString) return "Unknown";
+        try {
+            const date = new Date(dateString);
+            return date.toLocaleDateString("id-ID", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+            });
+        } catch {
+            return dateString;
+        }
+    };
+
     useEffect(() => {
         // Get device fingerprint saat component mount
         fetchDeviceFingerprint();
@@ -53,12 +68,62 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
         setError("");
 
         try {
-            const result = await window.electronAPI.activateLicense(licenseKey);
+            // Step 1: Check license status first
+            console.log("🔍 Checking license status...");
+            const statusCheck = await window.electronAPI.checkLicenseStatus(licenseKey);
+
+            if (!statusCheck.valid) {
+                // Handle different error cases with specific messages
+                switch (statusCheck.code) {
+                    case "INVALID_FORMAT":
+                        setError("Invalid license key format");
+                        break;
+                    case "LICENSE_NOT_FOUND":
+                        setError("License not found in database. Please check your license key.");
+                        break;
+                    case "LICENSE_EXPIRED":
+                        setError(
+                            `License has expired on ${formatDate(
+                                statusCheck.data?.valid_until
+                            )}. Please renew your license.`
+                        );
+                        break;
+                    case "LICENSE_REVOKED":
+                        setError(
+                            "License has been revoked and cannot be used. Please contact support."
+                        );
+                        break;
+                    case "CONNECTION_ERROR":
+                        setError("Database connection error. Please try again.");
+                        break;
+                    default:
+                        setError(statusCheck.error || "License validation failed");
+                }
+                setIsActivating(false);
+                return;
+            }
+
+            // Step 2: Proceed with activation using smart activation
+            console.log("✅ License is valid, proceeding with activation...");
+            const result = await window.electronAPI.smartActivateLicense(licenseKey);
 
             if (result.success) {
+                console.log("🎉 License activated successfully:", result);
                 onActivationSuccess(result.data);
             } else {
-                setError(result.error || "Activation failed");
+                // Handle activation-specific errors
+                switch (result.code) {
+                    case "ALREADY_ACTIVATED":
+                        setError("License is already activated on this device");
+                        // Still call success since license is working
+                        onActivationSuccess(result.data);
+                        break;
+                    case "CONNECTION_ERROR":
+                        setError("Database connection error. Please try again.");
+                        break;
+                    default:
+                        setError(result.error || "Activation failed");
+                }
             }
         } catch (err) {
             setError("Network error: Unable to connect to license server");
@@ -133,9 +198,101 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
                             disabled={isActivating}
                         />
                         {error && (
-                            <label className="label">
-                                <span className="label-text-alt text-error">{error}</span>
-                            </label>
+                            <div className="alert alert-error mt-3">
+                                <div className="flex items-start gap-3 w-full">
+                                    <div className="flex-shrink-0 mt-0.5">
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            className="h-5 w-5"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke="currentColor"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"
+                                            />
+                                        </svg>
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="font-medium text-sm mb-2">
+                                            {error.includes("expired")
+                                                ? "License Expired"
+                                                : error.includes("revoked")
+                                                ? "License Revoked"
+                                                : error.includes("not found")
+                                                ? "License Not Found"
+                                                : error.includes("connection")
+                                                ? "Connection Error"
+                                                : "License Error"}
+                                        </div>
+                                        <div className="text-sm opacity-90 mb-3">{error}</div>
+
+                                        {error.includes("expired") && (
+                                            <div className="bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded-lg p-3">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-lg">💡</span>
+                                                    <div className="flex-1">
+                                                        <div className="font-medium text-sm">
+                                                            What can you do?
+                                                        </div>
+                                                        <ul className="text-xs mt-1 space-y-1 opacity-80">
+                                                            <li>
+                                                                • Contact support for license
+                                                                renewal
+                                                            </li>
+                                                            <li>
+                                                                • Visit our website to extend your
+                                                                license
+                                                            </li>
+                                                            <li>
+                                                                • Check if you have other valid
+                                                                licenses
+                                                            </li>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {error.includes("revoked") && (
+                                            <div className="bg-info bg-opacity-10 border border-info border-opacity-20 rounded-lg p-3">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-lg">📞</span>
+                                                    <div className="flex-1">
+                                                        <div className="font-medium text-sm">
+                                                            Need assistance?
+                                                        </div>
+                                                        <div className="text-xs mt-1 opacity-80">
+                                                            Contact our support team for license
+                                                            restoration or clarification
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+
+                                        {error.includes("connection") && (
+                                            <div className="bg-warning bg-opacity-10 border border-warning border-opacity-20 rounded-lg p-3">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-lg">🔄</span>
+                                                    <div className="flex-1">
+                                                        <div className="font-medium text-sm">
+                                                            Connection Issue
+                                                        </div>
+                                                        <div className="text-xs mt-1 opacity-80">
+                                                            Try again in a few moments or check your
+                                                            internet connection
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
                         )}
                     </div>
 
@@ -192,7 +349,11 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
                         <p className="text-xs text-base-content/50 text-center">
                             Need a license? Contact{" "}
                             <span className="text-primary cursor-pointer hover:underline">
-                                support@orsync.com
+                                <p className="text-blue-600 font-medium cursor-pointer hover:underline">
+                                    <a href="mailto:dicka.ariptian.rahayu@brin.go.id?subject=License%20Purchase%20for%20OrSync&body=Dear%20BRIN%2C%0A%0AI%20would%20like%20to%20purchase%20a%20license%20for%20OrSync.%20Please%20provide%20me%20with%20the%20necessary%20details.%0A%0AThank%20you.%0A">
+                                        dicka.ariptian.rahayu@brin.go.id
+                                    </a>
+                                </p>
                             </span>
                         </p>
                     </div>

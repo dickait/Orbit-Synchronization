@@ -58,6 +58,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     getDeviceFingerprint: () => ipcRenderer.invoke("getDeviceFingerprint"),
     isLicenseActivated: () => ipcRenderer.invoke("isLicenseActivated"),
     activateLicense: (licenseKey) => ipcRenderer.invoke("activateLicense", licenseKey),
+    checkLicenseStatus: (licenseKey) => ipcRenderer.invoke("checkLicenseStatus", licenseKey),
+    smartActivateLicense: (licenseKey) => ipcRenderer.invoke("smartActivateLicense", licenseKey),
     verifyLicense: () => ipcRenderer.invoke("verifyLicense"),
     getLicenseInfo: () => ipcRenderer.invoke("getLicenseInfo"),
     deactivateLicense: () => ipcRenderer.invoke("deactivateLicense"),

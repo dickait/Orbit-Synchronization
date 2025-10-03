@@ -734,6 +734,354 @@ class ActivationService {
         }
         return this.deviceFingerprint;
     }
+
+    /**
+     * ========================================
+     * CHECK LICENSE STATUS BEFORE ACTIVATION
+     * ========================================
+     * Mengecek status lisensi sebelum melakukan aktivasi
+     * - inactive/active: bisa diaktivasi
+     * - expired: tidak bisa diaktivasi (otomatis update ke expired)
+     * - revoke: tidak bisa diaktivasi
+     * - not found: invalid license
+     */
+    async checkLicenseStatus(licenseKey) {
+        try {
+            console.log("🔍 Checking license status for:", licenseKey);
+
+            // Validate license key format
+            const formatValidation = this.validateLicenseKeyFormat(licenseKey);
+            if (!formatValidation.valid) {
+                return {
+                    valid: false,
+                    status: "invalid",
+                    error: formatValidation.error,
+                    code: "INVALID_FORMAT"
+                };
+            }
+
+            // Create new connection for this check to avoid closed connection issues
+            const connection = await mysql.createConnection(this.config.database);
+
+            try {
+                // Check if license exists in database
+                const [licenseRows] = await connection.execute(
+                    `SELECT l.*, p.name as product_name, u.full_name as user_name 
+                     FROM licenses l 
+                     LEFT JOIN products p ON l.product_id = p.id 
+                     LEFT JOIN users u ON l.user_id = u.id 
+                     WHERE l.license_key = ?`,
+                    [licenseKey]
+                );
+
+                if (licenseRows.length === 0) {
+                    return {
+                        valid: false,
+                        status: "not_found",
+                        error: "License not found in database",
+                        code: "LICENSE_NOT_FOUND"
+                    };
+                }
+
+                const license = licenseRows[0];
+                
+                // Check if license is expired (by date)
+                if (license.valid_until && new Date(license.valid_until) < new Date()) {
+                    // Auto-update status to expired if not already
+                    if (license.status !== 'expired') {
+                        await connection.execute(
+                            "UPDATE licenses SET status = 'expired' WHERE id = ?",
+                            [license.id]
+                        );
+                        console.log(`📅 License ${licenseKey} auto-updated to expired status`);
+                    }
+                    
+                    return {
+                        valid: false,
+                        status: "expired",
+                        error: `License has expired on ${new Date(license.valid_until).toLocaleDateString()}`,
+                        code: "LICENSE_EXPIRED",
+                        data: {
+                            product_name: license.product_name,
+                            user_name: license.user_name,
+                            valid_until: license.valid_until,
+                            expired_at: license.valid_until
+                        }
+                    };
+                }
+
+                // Check license status
+                switch (license.status) {
+                    case 'inactive':
+                        return {
+                            valid: true,
+                            status: "inactive",
+                            message: "License found but inactive. Can be activated.",
+                            code: "LICENSE_INACTIVE",
+                            canActivate: true,
+                            data: {
+                                product_name: license.product_name,
+                                user_name: license.user_name,
+                                valid_until: license.valid_until,
+                                license_id: license.id
+                            }
+                        };
+
+                    case 'active':
+                        // Check if already activated on this device
+                        const deviceFingerprint = await this.generateHardwareFingerprint();
+                        const hardwareIdBuffer = Buffer.from(deviceFingerprint, "hex");
+                        
+                        const [activationRows] = await connection.execute(
+                            "SELECT * FROM activations WHERE license_id = ? AND hardware_id = ? AND is_active = 1",
+                            [license.id, hardwareIdBuffer]
+                        );
+
+                        if (activationRows.length > 0) {
+                            return {
+                                valid: true,
+                                status: "already_active",
+                                message: "License is already active on this device",
+                                code: "ALREADY_ACTIVATED",
+                                canActivate: false,
+                                data: {
+                                    product_name: license.product_name,
+                                    user_name: license.user_name,
+                                    valid_until: license.valid_until,
+                                    activated_at: activationRows[0].created_at
+                                }
+                            };
+                        } else {
+                            return {
+                                valid: true,
+                                status: "active",
+                                message: "License is active and can be activated on this device",
+                                code: "LICENSE_ACTIVE",
+                                canActivate: true,
+                                data: {
+                                    product_name: license.product_name,
+                                    user_name: license.user_name,
+                                    valid_until: license.valid_until,
+                                    license_id: license.id
+                                }
+                            };
+                        }
+
+                    case 'revoked':
+                        return {
+                            valid: false,
+                            status: "revoked",
+                            error: "License has been revoked and cannot be used",
+                            code: "LICENSE_REVOKED",
+                            canActivate: false,
+                            data: {
+                                product_name: license.product_name,
+                                user_name: license.user_name
+                            }
+                        };
+
+                    case 'expired':
+                        return {
+                            valid: false,
+                            status: "expired",
+                            error: `License has expired on ${new Date(license.valid_until).toLocaleDateString()}`,
+                            code: "LICENSE_EXPIRED",
+                            canActivate: false,
+                            data: {
+                                product_name: license.product_name,
+                                user_name: license.user_name,
+                                valid_until: license.valid_until
+                            }
+                        };
+
+                    default:
+                        return {
+                            valid: false,
+                            status: "unknown",
+                            error: `Unknown license status: ${license.status}`,
+                            code: "UNKNOWN_STATUS",
+                            canActivate: false
+                        };
+                }
+
+            } finally {
+                await connection.end();
+            }
+
+        } catch (error) {
+            console.error("❌ License status check failed:", error);
+            
+            // Handle specific database connection errors
+            if (error.message && error.message.includes("connection is in closed state")) {
+                return {
+                    valid: false,
+                    status: "connection_error",
+                    error: "Database connection error. Please try again.",
+                    code: "CONNECTION_ERROR"
+                };
+            }
+            
+            return {
+                valid: false,
+                status: "error",
+                error: error.message || "License status check failed",
+                code: "CHECK_ERROR"
+            };
+        }
+    }
+
+    /**
+     * ========================================
+     * SMART ACTIVATE LICENSE
+     * ========================================
+     * Aktivasi lisensi dengan pengecekan status terlebih dahulu
+     */
+    async smartActivateLicense(licenseKey) {
+        try {
+            console.log("🚀 Smart activating license:", licenseKey);
+
+            // Step 1: Check license status first
+            const statusCheck = await this.checkLicenseStatus(licenseKey);
+            
+            if (!statusCheck.valid && !statusCheck.canActivate) {
+                return {
+                    success: false,
+                    error: statusCheck.error,
+                    code: statusCheck.code,
+                    status: statusCheck.status,
+                    data: statusCheck.data || null
+                };
+            }
+
+            if (statusCheck.status === "already_active") {
+                // License already active on this device, just load it
+                const activationData = {
+                    license_key: licenseKey,
+                    product_name: statusCheck.data.product_name,
+                    user_name: statusCheck.data.user_name,
+                    valid_until: statusCheck.data.valid_until,
+                    device_fingerprint: await this.generateHardwareFingerprint(),
+                    status: "active",
+                    activated_at: statusCheck.data.activated_at
+                };
+                
+                await this.saveActivationData(activationData);
+                this.licenseData = activationData;
+
+                return {
+                    success: true,
+                    message: "License already activated on this device",
+                    data: activationData,
+                    code: "ALREADY_ACTIVATED"
+                };
+            }
+
+            // Step 2: Proceed with activation for inactive/active licenses
+            if (statusCheck.canActivate) {
+                const deviceFingerprint = await this.generateHardwareFingerprint();
+                const connection = await mysql.createConnection(this.config.database);
+                
+                try {
+                    await connection.beginTransaction();
+
+                    const licenseId = statusCheck.data.license_id;
+                    const hardwareIdBuffer = Buffer.from(deviceFingerprint, "hex");
+
+                    // Check if activation record already exists but inactive
+                    const [existingActivations] = await connection.execute(
+                        "SELECT * FROM activations WHERE license_id = ? AND hardware_id = ?",
+                        [licenseId, hardwareIdBuffer]
+                    );
+
+                    if (existingActivations.length > 0) {
+                        // Reactivate existing record
+                        await connection.execute(
+                            "UPDATE activations SET is_active = 1, updated_at = NOW() WHERE id = ?",
+                            [existingActivations[0].id]
+                        );
+                        console.log("✅ Reactivated existing license record");
+                    } else {
+                        // Check activation limits
+                        const [activeCount] = await connection.execute(
+                            "SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = 1",
+                            [licenseId]
+                        );
+
+                        // Get max_activations from license data
+                        const [licenseInfo] = await connection.execute(
+                            "SELECT max_activations FROM licenses WHERE id = ?",
+                            [licenseId]
+                        );
+
+                        if (activeCount[0].count >= licenseInfo[0].max_activations) {
+                            throw new Error(`Maximum activations reached (${licenseInfo[0].max_activations})`);
+                        }
+
+                        // Create new activation
+                        await connection.execute(
+                            `INSERT INTO activations 
+                             (license_id, hardware_id, motherboard_serial, mac_address, is_active) 
+                             VALUES (?, ?, ?, ?, 1)`,
+                            [
+                                licenseId,
+                                hardwareIdBuffer,
+                                os.hostname() || "Unknown",
+                                deviceFingerprint.substring(0, 17)
+                            ]
+                        );
+                        console.log("✅ Created new license activation");
+                    }
+
+                    await connection.commit();
+
+                    // Save activation data locally
+                    const activationData = {
+                        license_key: licenseKey,
+                        product_name: statusCheck.data.product_name,
+                        user_name: statusCheck.data.user_name,
+                        valid_until: statusCheck.data.valid_until,
+                        device_fingerprint: deviceFingerprint,
+                        status: "active",
+                        activated_at: new Date().toISOString()
+                    };
+                    
+                    await this.saveActivationData(activationData);
+                    this.licenseData = activationData;
+
+                    return {
+                        success: true,
+                        message: "License activated successfully",
+                        data: activationData,
+                        code: "ACTIVATION_SUCCESS"
+                    };
+
+                } catch (error) {
+                    await connection.rollback();
+                    throw error;
+                } finally {
+                    await connection.end();
+                }
+            }
+
+        } catch (error) {
+            console.error("❌ Smart license activation failed:", error);
+            
+            // Handle specific database connection errors
+            if (error.message && error.message.includes("connection is in closed state")) {
+                return {
+                    success: false,
+                    error: "Database connection error. Please try again.",
+                    code: "CONNECTION_ERROR"
+                };
+            }
+            
+            return {
+                success: false,
+                error: error.message || "License activation failed",
+                code: "ACTIVATION_ERROR"
+            };
+        }
+    }
 }
 
 /**

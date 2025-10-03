@@ -329,4 +329,33 @@ export const registerIpcHandlers = () => {
             };
         }
     });
+
+    // Check license status before activation
+    ipcMain.handle("checkLicenseStatus", async (event, licenseKey) => {
+        try {
+            return await activationService.checkLicenseStatus(licenseKey);
+        } catch (error) {
+            console.error("License status check failed:", error);
+            return {
+                valid: false,
+                status: "error",
+                error: error.message || "Status check failed",
+                code: "CHECK_ERROR"
+            };
+        }
+    });
+
+    // Smart activate license with status validation
+    ipcMain.handle("smartActivateLicense", async (event, licenseKey) => {
+        try {
+            return await activationService.smartActivateLicense(licenseKey);
+        } catch (error) {
+            console.error("Smart license activation failed:", error);
+            return {
+                success: false,
+                error: error.message || "Activation failed",
+                code: "ACTIVATION_ERROR"
+            };
+        }
+    });
 };
