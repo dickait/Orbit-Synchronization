@@ -981,12 +981,10 @@ function App() {
     const handleLicenseVerified = (licenseData, isLimited = false) => {
         if (isLimited) {
             console.log("App running in limited mode");
-            setLicenseInfo(null);
-            // You can set state here for limited features
+            setLicenseInfo(null); // No license info = limited mode
         } else {
             console.log("License verified:", licenseData);
-            setLicenseInfo(licenseData);
-            // Full access granted
+            setLicenseInfo(licenseData); // Has license info = full mode
         }
     };
 

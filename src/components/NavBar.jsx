@@ -278,23 +278,45 @@ const NavBar = ({
                                 </div>
 
                                 {/* License Information */}
-                                {licenseInfo && (
-                                    <div className="mt-4">
-                                        <h5 className="font-semibold">LICENSED</h5>
-                                        <div className="space-y-1 text-xs">
-                                            <p>Product: {licenseInfo.product_name}</p>
-                                            <p>User: {licenseInfo.user_name}</p>
-                                            <p>
-                                                Valid Until:{" "}
-                                                {licenseInfo.valid_until
-                                                    ? new Date(
-                                                          licenseInfo.valid_until
-                                                      ).toLocaleDateString()
-                                                    : "Unlimited"}
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
+                                <div className="mt-4">
+                                    {licenseInfo ? (
+                                        <>
+                                            <h5 className="font-semibold text-green-600">
+                                                LICENSED
+                                            </h5>
+                                            <div className="space-y-1 text-xs">
+                                                <p>Product: {licenseInfo.product_name}</p>
+                                                <p>User: {licenseInfo.user_name}</p>
+                                                <p>
+                                                    Valid Until:{" "}
+                                                    {licenseInfo.valid_until
+                                                        ? new Date(
+                                                              licenseInfo.valid_until
+                                                          ).toLocaleDateString()
+                                                        : "Unlimited"}
+                                                </p>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <h5 className="font-semibold text-orange-600">
+                                                UNLICENSED
+                                            </h5>
+                                            <div className="space-y-1 text-xs">
+                                                <p>Product: OrSync</p>
+                                                <p className="text-orange-600 font-medium">
+                                                    Limited Mode
+                                                </p>
+                                                {/* mailto link to purchase license */}
+                                                <p className="text-blue-600 font-medium cursor-pointer hover:underline">
+                                                    <a href="mailto:dicka.ariptian.rahayu@brin.go.id?subject=License%20Purchase%20for%20OrSync&body=Dear%20BRIN%2C%0A%0AI%20would%20like%20to%20purchase%20a%20license%20for%20OrSync.%20Please%20provide%20me%20with%20the%20necessary%20details.%0A%0AThank%20you.%0A">
+                                                        Buy license only $10
+                                                    </a>
+                                                </p>
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="space-y-2 border-l border-gray-200 pl-4">
