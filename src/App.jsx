@@ -3,6 +3,7 @@ import NavBar from "./components/NavBar";
 import TabsSidebar from "./components/TabSideBar";
 import TopNavBar from "./components/TopNavBar";
 import WorldWindSetup from "./components/WorldWindSetup";
+import LicenseManager from "./components/LicenseManager";
 
 function App() {
   // State untuk UI
@@ -890,8 +891,19 @@ function App() {
     };
   }, [isConnected, selectedSatellite, selectedObserver, trackingMode, isInRange, orbitPositions, selectedTLESource]);
 
+  const handleLicenseVerified = (licenseInfo, isLimited = false) => {
+    if (isLimited) {
+      console.log('App running in limited mode');
+      // You can set state here for limited features
+    } else {
+      console.log('License verified:', licenseInfo);
+      // Full access granted
+    }
+  };
+
   return (
-    <div className="flex flex-col h-screen relative">
+    <LicenseManager onLicenseVerified={handleLicenseVerified}>
+      <div className="flex flex-col h-screen relative">
       <TopNavBar
         currentTime={currentTime}
         epochTLE={epochTLEDate}
@@ -1038,6 +1050,7 @@ function App() {
         />
       </div>
     </div>
+    </LicenseManager>
   );
 }
 

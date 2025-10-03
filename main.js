@@ -26,7 +26,9 @@ function createWindow() {
 
   // Load the correct URL based on environment
   if (process.env.NODE_ENV === "development") {
-    win.loadURL("http://localhost:5173"); // Vite dev server
+    // Use port 5177 to match package.json script
+    win.loadURL("http://localhost:5177");
+    console.log(`🚀 Loading Vite dev server from http://localhost:5177`);
     win.webContents.openDevTools(); // Optional: Open dev tools in dev mode
   } else {
     // Load the index.html from the dist folder within the asar archive

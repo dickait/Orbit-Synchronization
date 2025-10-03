@@ -11,6 +11,7 @@ import {
 import { getSerialPorts, openSerialPort, disconnectSerialPort, sendCommand } from "./serialService.js";
 import { getAllObservers, getObserverByName, addObserver, updateObserver, deleteObserver } from "./observerService.js";
 import { getTLESources, saveTLESource, readTLEFromSource, editTLESource, deleteTLESource, initializeTLESources, updateTLEFromSource } from "./tleService.js";
+import { ActivationService } from "./activationService.js";
 
 export const registerIpcHandlers = () => {
   // Inisialisasi sumber TLE
@@ -193,4 +194,81 @@ export const registerIpcHandlers = () => {
   });
 
   ipcMain.handle("updateTLEFromSource", async (event, sourceName) => await updateTLEFromSource(sourceName));
+
+  // ========================================
+  // LICENSE ACTIVATION HANDLERS
+  // ========================================
+  
+  // Initialize activation service
+  const activationService = new ActivationService();
+
+  // Get device fingerprint
+  ipcMain.handle("getDeviceFingerprint", async () => {
+    try {
+      return await activationService.getDeviceFingerprint();
+    } catch (error) {
+      console.error("Failed to get device fingerprint:", error);
+      return null;
+    }
+  });
+
+  // Check if license is activated
+  ipcMain.handle("isLicenseActivated", async () => {
+    try {
+      return await activationService.isLicenseActivated();
+    } catch (error) {
+      console.error("Failed to check license activation:", error);
+      return false;
+    }
+  });
+
+  // Activate license
+  ipcMain.handle("activateLicense", async (event, licenseKey) => {
+    try {
+      return await activationService.activateLicense(licenseKey);
+    } catch (error) {
+      console.error("License activation failed:", error);
+      return {
+        success: false,
+        error: error.message || "Activation failed"
+      };
+    }
+  });
+
+  // Verify license
+  ipcMain.handle("verifyLicense", async () => {
+    try {
+      return await activationService.verifyLicense();
+    } catch (error) {
+      console.error("License verification failed:", error);
+      return {
+        valid: false,
+        error: error.message || "Verification failed",
+        code: "VERIFICATION_ERROR"
+      };
+    }
+  });
+
+  // Get license info
+  ipcMain.handle("getLicenseInfo", async () => {
+    try {
+      return activationService.getLicenseInfo();
+    } catch (error) {
+      console.error("Failed to get license info:", error);
+      return null;
+    }
+  });
+
+  // Deactivate license
+  ipcMain.handle("deactivateLicense", async () => {
+    try {
+      return await activationService.deactivateLicense();
+    } catch (error) {
+      console.error("License deactivation failed:", error);
+      return {
+        success: false,
+        error: error.message || "Deactivation failed"
+      };
+    }
+  });
 };
