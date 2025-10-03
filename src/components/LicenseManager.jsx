@@ -6,7 +6,6 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
     const [licenseInfo, setLicenseInfo] = useState(null);
     const [showActivation, setShowActivation] = useState(false);
     const [error, setError] = useState("");
-    const [isLimitedMode, setIsLimitedMode] = useState(false);
     const [periodicCheckInterval, setPeriodicCheckInterval] = useState(null);
 
     useEffect(() => {
@@ -82,11 +81,11 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                 }
             } else {
                 console.log("✅ Periodic license check passed");
-                console.log("Current isLimitedMode state:", isLimitedMode);
+                console.log("Current licenseInfo state:", licenseInfo);
                 console.log("Current licenseStatus:", licenseStatus);
 
-                // Jika sebelumnya dalam limited mode atau status belum activated, kembalikan ke activated mode
-                if (isLimitedMode || licenseStatus !== "activated") {
+                // Jika sebelumnya dalam limited mode (licenseInfo null) atau status belum activated, kembalikan ke activated mode
+                if (!licenseInfo || licenseStatus !== "activated") {
                     console.log("🔄 License reactivated - switching back to full mode");
                     await handleLicenseReactivated();
                 } else {
@@ -104,11 +103,10 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
         console.log("🚨 handleLicenseDeactivated called with message:", message);
         setLicenseStatus("not_activated");
         setLicenseInfo(null);
-        setIsLimitedMode(true);
         setError(message);
         // DON'T stop periodic check - we want to keep monitoring for reactivation
         // stopPeriodicCheck();
-        console.log("🚨 Limited mode activated, isLimitedMode set to true");
+        console.log("🚨 Limited mode activated, licenseInfo set to null");
 
         // Show notification to user
         if (window.electronAPI && window.electronAPI.showNotification) {
@@ -136,11 +134,10 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
 
             setLicenseStatus("activated");
             setLicenseInfo(info);
-            setIsLimitedMode(false); // Remove limited mode
             setError("");
 
             console.log(
-                "✅ States updated - isLimitedMode set to false, licenseStatus set to activated"
+                "✅ States updated - licenseInfo populated, licenseStatus set to activated"
             );
 
             // Show success notification
@@ -182,7 +179,6 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                 setLicenseStatus("activated");
                 const info = await window.electronAPI.getLicenseInfo();
                 setLicenseInfo(info);
-                setIsLimitedMode(false); // Ensure limited mode is disabled
 
                 // Start periodic check untuk monitor license status
                 startPeriodicCheck();
@@ -223,7 +219,6 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
         setLicenseStatus("activated");
         setLicenseInfo(data);
         setError("");
-        setIsLimitedMode(false); // Remove limited mode flag
 
         // Start periodic check setelah activation berhasil
         startPeriodicCheck();
@@ -236,7 +231,6 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
     const handleSkipActivation = () => {
         setShowActivation(false);
         setLicenseStatus("not_activated");
-        setIsLimitedMode(true);
         setError("");
 
         // Allow limited access to the app
@@ -330,31 +324,7 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
     }
 
     // Successfully activated or limited mode - render the app
-    return (
-        <>
-            {children}
-
-            {/* Limited Mode Banner */}
-            {isLimitedMode && (
-                <div className="fixed top-0 left-0 right-0 bg-warning text-warning-content p-2 text-center text-sm z-50">
-                    <span className="font-medium">Limited Mode Active</span> - Some features may be
-                    restricted.
-                    <button
-                        className="ml-2 underline hover:no-underline"
-                        onClick={() => setShowActivation(true)}
-                    >
-                        Activate License
-                    </button>
-                    <button
-                        className="ml-2 underline hover:no-underline"
-                        onClick={refreshLicenseStatus}
-                    >
-                        🔄 Refresh
-                    </button>
-                </div>
-            )}
-        </>
-    );
+    return <>{children}</>;
 };
 
 export default LicenseManager;

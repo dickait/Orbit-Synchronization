@@ -1078,6 +1078,39 @@ function App() {
                         >
                             🔁
                         </button>
+
+                        {/* Limited Mode Watermark */}
+                        {!licenseInfo && (
+                            <div className="absolute bottom-4 right-4 text-gray-400 text-xs opacity-60 pointer-events-auto bg-black bg-opacity-20 px-2 py-1 rounded backdrop-blur-sm shadow-lg">
+                                <div className="text-center leading-tight">
+                                    <div className="font-medium">Limited Mode</div>
+                                    <div>Some features may be restricted</div>
+                                    <div
+                                        className="text-blue-300 hover:text-blue-200 cursor-pointer underline"
+                                        onClick={() => {
+                                            // Trigger tab switch to About
+                                            const aboutTab = document.querySelector(
+                                                'input[aria-label="About"]'
+                                            );
+                                            if (aboutTab) {
+                                                aboutTab.click();
+                                                // Also open the setup panel
+                                                const configButton =
+                                                    document.getElementById("config-toggle");
+                                                if (
+                                                    configButton &&
+                                                    !configButton.textContent.includes("⬇️")
+                                                ) {
+                                                    configButton.click();
+                                                }
+                                            }
+                                        }}
+                                    >
+                                        Go to Setup/About
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
                     <NavBar
                         currentAzimuth={currentAzimuth}

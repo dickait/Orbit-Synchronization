@@ -293,6 +293,8 @@ const NavBar = ({
                                                         ? new Date(
                                                               licenseInfo.valid_until
                                                           ).toLocaleDateString()
+                                                        : licenseInfo.user_name === "Free Trial"
+                                                        ? " - "
                                                         : "Unlimited"}
                                                 </p>
                                             </div>
@@ -310,7 +312,7 @@ const NavBar = ({
                                                 {/* mailto link to purchase license */}
                                                 <p className="text-blue-600 font-medium cursor-pointer hover:underline">
                                                     <a href="mailto:dicka.ariptian.rahayu@brin.go.id?subject=License%20Purchase%20for%20OrSync&body=Dear%20BRIN%2C%0A%0AI%20would%20like%20to%20purchase%20a%20license%20for%20OrSync.%20Please%20provide%20me%20with%20the%20necessary%20details.%0A%0AThank%20you.%0A">
-                                                        Buy license only $10
+                                                        Buy license only $10 for 2 devices
                                                     </a>
                                                 </p>
                                             </div>
