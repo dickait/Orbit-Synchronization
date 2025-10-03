@@ -5,6 +5,7 @@ import SatelliteNextPassesNavbar from "./SatelliteNextPassesNavbar";
 import ObserverManager from "./ObserverManager";
 import SatelliteManager from "./SatelliteManager";
 import AntennaManager from "./AntennaManager";
+import LicenseActivation from "./LicenseActivation";
 import OrSyncIcon from "../assets/orsync-icon.png";
 
 const NavBar = ({
@@ -75,6 +76,7 @@ const NavBar = ({
     licenseInfo,
 }) => {
     const [showTabs, setShowTabs] = useState(false);
+    const [showLicenseActivation, setShowLicenseActivation] = useState(false);
 
     return (
         <div className="w-full flex flex-col z-50">
@@ -311,6 +313,13 @@ const NavBar = ({
                                                         Buy license only $10 for 2 devices
                                                     </a>
                                                 </p>
+                                                {/* Popup for activation */}
+                                                <p 
+                                                    className="text-green-600 font-medium cursor-pointer hover:underline mt-1"
+                                                    onClick={() => setShowLicenseActivation(true)}
+                                                >
+                                                    🔑 Activate License
+                                                </p>
                                             </div>
                                         </>
                                     )}
@@ -350,6 +359,26 @@ const NavBar = ({
                 <div className="fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded shadow-lg animate-fade-in-out">
                     {notification}
                 </div>
+            )}
+            
+            {/* License Activation Modal */}
+            {showLicenseActivation && (
+                <LicenseActivation
+                    onActivationSuccess={(data) => {
+                        // Handle successful activation
+                        setShowLicenseActivation(false);
+                        // The parent App component should handle the license update
+                        // This will be handled by the LicenseManager's callback
+                        console.log('License activated successfully:', data);
+                        // Optionally show success notification
+                        setNotification('License activated successfully!');
+                        setTimeout(() => setNotification(null), 3000);
+                    }}
+                    onSkip={() => {
+                        // Handle skip activation - close modal
+                        setShowLicenseActivation(false);
+                    }}
+                />
             )}
         </div>
     );

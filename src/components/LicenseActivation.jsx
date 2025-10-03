@@ -75,8 +75,8 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
     };
 
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-base-100 rounded-lg shadow-2xl max-w-md w-full mx-4">
+        <div className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none">
+            <div className="bg-base-100 rounded-lg shadow-2xl max-w-md w-full mx-4 pointer-events-auto">
                 {/* Header */}
                 <div className="bg-primary text-primary-content px-6 py-4 rounded-t-lg">
                     <div className="flex items-center gap-3">
@@ -119,17 +119,18 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
                             <span className="label-text font-medium">License Key</span>
                             <span className="label-text-alt text-error">* Required</span>
                         </label>
+                        {/* Buat lebar formnya seuai dengan container */}
                         <input
                             type="text"
                             placeholder="XXXX-XXXX-XXXX-XXXX"
-                            className={`input input-bordered text-center font-mono tracking-wider ${
-                                error ? "input-error" : "focus:input-primary"
+                            className={`input input-bordered w-full text-center font-mono tracking-wider ${
+                                error ? "input-error" : ""
                             }`}
                             value={licenseKey}
                             onChange={handleLicenseKeyChange}
                             onKeyPress={handleKeyPress}
-                            disabled={isActivating}
                             maxLength={19}
+                            disabled={isActivating}
                         />
                         {error && (
                             <label className="label">

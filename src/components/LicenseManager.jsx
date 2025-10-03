@@ -269,15 +269,16 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
         );
     }
 
-    // License activation modal
+    // License activation as overlay (non-blocking)
     if (showActivation) {
         return (
-            <div className="min-h-screen bg-base-200 flex items-center justify-center">
+            <>
+                {children}
                 <LicenseActivation
                     onActivationSuccess={handleActivationSuccess}
                     onSkip={licenseStatus === "not_activated" ? handleSkipActivation : null}
                 />
-            </div>
+            </>
         );
     }
 
