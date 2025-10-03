@@ -12,6 +12,16 @@ const WorldWindSetup = forwardRef(({ selectedSatellite, orbitPositions, satellit
   // Ekspos wwdRef ke komponen induk melalui ref
   useImperativeHandle(ref, () => ({
     getWorldWindow: () => wwdRef.current,
+    resetWorldWind: () => {
+      console.log("Resetting WorldWind instance...");
+      initializeWorldWind();
+      // Force re-render semua elemen setelah reset
+      setTimeout(() => {
+        renderOrbitPath();
+        renderObserverPosition();
+        renderSatellitePosition();
+      }, 100);
+    }
   }));
 
   // Fungsi untuk menghitung jarak busur
@@ -65,88 +75,44 @@ const WorldWindSetup = forwardRef(({ selectedSatellite, orbitPositions, satellit
     return distance;
   }
 
-  // Inisialisasi WorldWind
-  useEffect(() => {
-    const canvas = document.getElementById("globeCanvas");
-    if (!canvas) {
-      console.error("Canvas with id 'globeCanvas' not found.");
-      return;
-    }
-    if (!canvas.getContext("webgl")) {
-      console.error("WebGL is not supported in this browser.");
-      return;
-    }
+  // Fungsi untuk render posisi observer
+  const renderObserverPosition = () => {
+    if (!observerLayerRef.current || !selectedObserver || !observers || !wwdRef.current) return;
 
-    console.log("Initializing WorldWind...");
-
-    WorldWind.configuration.baseUrl = "./worldwind/";
-    const wwd = new WorldWind.WorldWindow("globeCanvas");
-    wwdRef.current = wwd;
-
-    const flatGlobe = new WorldWind.Globe2D();
-    flatGlobe.projection = new WorldWind.ProjectionEquirectangular();
-    wwd.globe = flatGlobe;
-
-    const layers = [new WorldWind.BMNGLayer(), new WorldWind.CoordinatesDisplayLayer(wwd), new WorldWind.AtmosphereLayer(wwd)];
-    layers.forEach((layer) => wwd.addLayer(layer));
-
-    const orbitLayer = new WorldWind.RenderableLayer("Satellite Orbit");
-    orbitLayerRef.current = orbitLayer;
-    wwd.addLayer(orbitLayer);
-
-    const satelliteLayer = new WorldWind.RenderableLayer("Satellite Position");
-    satelliteLayerRef.current = satelliteLayer;
-    wwd.addLayer(satelliteLayer);
-
-    const observerLayer = new WorldWind.RenderableLayer("Observer Position");
-    observerLayerRef.current = observerLayer;
-    wwd.addLayer(observerLayer);
-
-    const coverageLayer = new WorldWind.RenderableLayer("Satellite Coverage");
-    coverageLayerRef.current = coverageLayer;
-    wwd.addLayer(coverageLayer);
-
-    wwd.navigator.range = 23700000;
-    wwd.goTo(new WorldWind.Location(1, 118));
-
-    wwd.redraw();
-    console.log("WorldWind initialized successfully.");
-  }, []);
-
-  // Update jalur orbit
-  useEffect(() => {
-    if (!wwdRef.current || !orbitLayerRef.current) return;
-
-    const orbitLayer = orbitLayerRef.current;
+    const observerLayer = observerLayerRef.current;
     const wwd = wwdRef.current;
 
-    orbitLayer.removeAllRenderables();
+    observerLayer.removeAllRenderables();
 
-    if (orbitPositions && orbitPositions.length > 0) {
-      const positions = orbitPositions.map((pos) => new WorldWind.Position(pos.satelliteLatitude, pos.satelliteLongitude, pos.satelliteAltitude));
-
-      const orbitPath = new WorldWind.Path(positions, null);
-      orbitPath.altitudeMode = WorldWind.ABSOLUTE;
-      orbitPath.extrude = false;
-      orbitPath.useSurfaceShapeFor2D = true;
-
-      const pathAttributes = new WorldWind.ShapeAttributes(null);
-      pathAttributes.outlineColor = WorldWind.Color.RED;
-      pathAttributes.outlineWidth = 2.0;
-      orbitPath.attributes = pathAttributes;
-
-      orbitLayer.addRenderable(orbitPath);
-      console.log("Orbit path updated with", positions.length, "positions.");
-    } else {
-      console.log("No orbit positions to render.");
+    const observer = observers.find((obs) => obs.name === selectedObserver);
+    if (!observer || observer.latitude == null || observer.longitude == null) {
+      console.warn("Invalid observer data:", observer);
+      return;
     }
 
-    wwd.redraw();
-  }, [selectedSatellite, orbitPositions]);
+    const position = new WorldWind.Position(observer.latitude, observer.longitude, observer.altitude || 0);
 
-  // Update posisi satelit dan lingkaran coverage
-  useEffect(() => {
-    if (!satelliteLayerRef.current || !coverageLayerRef.current || !satellitePosition) return;
+    const placemarkAttributes = new WorldWind.PlacemarkAttributes(null);
+    placemarkAttributes.imageScale = 0.3;
+    placemarkAttributes.imageSource = `${WorldWind.configuration.baseUrl}images/pngegg.png`;
+
+    const placemark = new WorldWind.Placemark(position, null, placemarkAttributes);
+    placemark.altitudeMode = WorldWind.CLAMP_TO_GROUND;
+    placemark.label = observer.name || "Observer";
+
+    const longitude = observer ? observer.longitude : 118;
+    wwd.navigator.range = 23700000;
+    wwd.goTo(new WorldWind.Location(1, longitude));
+
+    observerLayer.addRenderable(placemark);
+
+    wwd.redraw();
+    console.log("Observer position rendered:", observer.name, position);
+  };
+
+  // Fungsi untuk render posisi satellite
+  const renderSatellitePosition = () => {
+    if (!satelliteLayerRef.current || !coverageLayerRef.current || !satellitePosition || !wwdRef.current) return;
 
     const satelliteLayer = satelliteLayerRef.current;
     const coverageLayer = coverageLayerRef.current;
@@ -189,52 +155,133 @@ const WorldWindSetup = forwardRef(({ selectedSatellite, orbitPositions, satellit
     polygon.attributes = polygonAttributes;
 
     coverageLayer.addRenderable(polygon);
-    // console.log("Satellite coverage updated with center:", center, "altitude:", altitudeKm, "radius:", radiusKm);
 
     if (selectedObserver && observers) {
       const observer = observers.find((obs) => obs.name === selectedObserver);
       if (observer && observer.latitude != null && observer.longitude != null) {
         const distanceToObserver = calculateGeodesicDistance(center.latitude, center.longitude, observer.latitude, observer.longitude);
-        // console.log("Geodesic distance from satellite to observer:", distanceToObserver, "km", "(should be close to radius:", radiusKm, "km at AOS)");
       }
     }
 
     wwd.redraw();
+  };
+
+  // Fungsi untuk render orbit path
+  const renderOrbitPath = () => {
+    if (!wwdRef.current || !orbitLayerRef.current) return;
+
+    const orbitLayer = orbitLayerRef.current;
+    const wwd = wwdRef.current;
+
+    orbitLayer.removeAllRenderables();
+
+    if (orbitPositions && orbitPositions.length > 0) {
+      const positions = orbitPositions.map((pos) => new WorldWind.Position(pos.satelliteLatitude, pos.satelliteLongitude, pos.satelliteAltitude));
+
+      const orbitPath = new WorldWind.Path(positions, null);
+      orbitPath.altitudeMode = WorldWind.ABSOLUTE;
+      orbitPath.extrude = false;
+      orbitPath.useSurfaceShapeFor2D = true;
+
+      const pathAttributes = new WorldWind.ShapeAttributes(null);
+      pathAttributes.outlineColor = WorldWind.Color.RED;
+      pathAttributes.outlineWidth = 2.0;
+      orbitPath.attributes = pathAttributes;
+
+      orbitLayer.addRenderable(orbitPath);
+      console.log("Orbit path rendered with", positions.length, "positions.");
+    } else {
+      console.log("No orbit positions to render.");
+    }
+
+    wwd.redraw();
+  };
+
+  // Fungsi untuk inisialisasi WorldWind
+  const initializeWorldWind = () => {
+    const canvas = document.getElementById("globeCanvas");
+    if (!canvas) {
+      console.error("Canvas with id 'globeCanvas' not found.");
+      return;
+    }
+    if (!canvas.getContext("webgl")) {
+      console.error("WebGL is not supported in this browser.");
+      return;
+    }
+
+    console.log("Initializing WorldWind...");
+
+    // Hapus instance lama jika ada
+    if (wwdRef.current) {
+      try {
+        // Clear all layers
+        const layers = wwdRef.current.layers;
+        for (let i = layers.length - 1; i >= 0; i--) {
+          wwdRef.current.removeLayer(layers[i]);
+        }
+        // Reset reference
+        wwdRef.current = null;
+        console.log("Previous WorldWind instance cleared.");
+      } catch (error) {
+        console.warn("Error clearing previous instance:", error);
+      }
+    }
+
+    WorldWind.configuration.baseUrl = "./worldwind/";
+    const wwd = new WorldWind.WorldWindow("globeCanvas");
+    wwdRef.current = wwd;
+
+    const flatGlobe = new WorldWind.Globe2D();
+    flatGlobe.projection = new WorldWind.ProjectionEquirectangular();
+    wwd.globe = flatGlobe;
+
+    const layers = [new WorldWind.BMNGLayer(), new WorldWind.CoordinatesDisplayLayer(wwd), new WorldWind.AtmosphereLayer(wwd)];
+    layers.forEach((layer) => wwd.addLayer(layer));
+
+    const orbitLayer = new WorldWind.RenderableLayer("Satellite Orbit");
+    orbitLayerRef.current = orbitLayer;
+    wwd.addLayer(orbitLayer);
+
+    const satelliteLayer = new WorldWind.RenderableLayer("Satellite Position");
+    satelliteLayerRef.current = satelliteLayer;
+    wwd.addLayer(satelliteLayer);
+
+    const observerLayer = new WorldWind.RenderableLayer("Observer Position");
+    observerLayerRef.current = observerLayer;
+    wwd.addLayer(observerLayer);
+
+    const coverageLayer = new WorldWind.RenderableLayer("Satellite Coverage");
+    coverageLayerRef.current = coverageLayer;
+    wwd.addLayer(coverageLayer);
+
+    // Set initial view based on selected observer
+    const selectedObserverData = observers?.find((obs) => obs.name === selectedObserver);
+    const longitude = selectedObserverData ? selectedObserverData.longitude : 118;
+    wwd.navigator.range = 23700000;
+    wwd.goTo(new WorldWind.Location(1, longitude));
+
+    wwd.redraw();
+    console.log("WorldWind initialized successfully.");
+  };
+
+  // Inisialisasi WorldWind saat komponen mount
+  useEffect(() => {
+    initializeWorldWind();
+  }, []); // Tetap kosong karena initializeWorldWind akan menghandle observer secara internal
+
+  // Update jalur orbit
+  useEffect(() => {
+    renderOrbitPath();
+  }, [selectedSatellite, orbitPositions]);
+
+  // Update posisi satelit dan lingkaran coverage
+  useEffect(() => {
+    renderSatellitePosition();
   }, [satellitePosition, selectedSatellite, selectedObserver, observers]);
 
   // Update posisi observer
   useEffect(() => {
-    if (!observerLayerRef.current || !selectedObserver || !observers) return;
-
-    const observerLayer = observerLayerRef.current;
-    const wwd = wwdRef.current;
-
-    observerLayer.removeAllRenderables();
-
-    const observer = observers.find((obs) => obs.name === selectedObserver);
-    if (!observer || observer.latitude == null || observer.longitude == null) {
-      console.warn("Invalid observer data:", observer);
-      return;
-    }
-
-    const position = new WorldWind.Position(observer.latitude, observer.longitude, observer.altitude || 0);
-
-    const placemarkAttributes = new WorldWind.PlacemarkAttributes(null);
-    placemarkAttributes.imageScale = 0.3;
-    placemarkAttributes.imageSource = `${WorldWind.configuration.baseUrl}images/pngegg.png`;
-
-    const placemark = new WorldWind.Placemark(position, null, placemarkAttributes);
-    placemark.altitudeMode = WorldWind.CLAMP_TO_GROUND;
-    placemark.label = observer.name || "Observer";
-
-    const longitude = observer ? observer.longitude : 118; // Default ke 118 jika tidak ada observer
-    wwd.navigator.range = 23700000;
-    wwd.goTo(new WorldWind.Location(1, longitude));
-
-    observerLayer.addRenderable(placemark);
-
-    wwd.redraw();
-    console.log("Observer position updated:", observer.name, position);
+    renderObserverPosition();
   }, [selectedObserver, observers]);
 
   return (

@@ -183,20 +183,7 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                 </div>
             )}
 
-            {/* License Info in Development */}
-            {process.env.NODE_ENV === "development" && licenseInfo && (
-                <div className="fixed bottom-4 right-4 bg-base-100 rounded-lg shadow-lg p-3 text-xs max-w-xs">
-                    <div className="font-medium text-success mb-1">License Active</div>
-                    <div>Product: {licenseInfo.product_name}</div>
-                    <div>User: {licenseInfo.user_name}</div>
-                    <div>
-                        Valid Until:{" "}
-                        {licenseInfo.valid_until
-                            ? new Date(licenseInfo.valid_until).toLocaleDateString()
-                            : "Unlimited"}
-                    </div>
-                </div>
-            )}
+
         </>
     );
 };

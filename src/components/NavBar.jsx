@@ -72,6 +72,7 @@ const NavBar = ({
     setTleUpdateTrigger,
     baudRate,
     setBaudRate,
+    licenseInfo,
 }) => {
     const [showTabs, setShowTabs] = useState(false);
 
@@ -241,10 +242,10 @@ const NavBar = ({
                                         <p className="text-sm">
                                             Technical Contact:{" "}
                                             <a
-                                                href="mailto:satellite-tech@brin.go.id"
+                                                href="mailto:dicka.ariptian.rahayu@brin.go.id"
                                                 className="link link-primary"
                                             >
-                                                satellite-tech@brin.go.id
+                                                dicka.ariptian.rahayu@brin.go.id
                                             </a>
                                         </p>
                                         <p className="text-sm">
@@ -264,17 +265,6 @@ const NavBar = ({
                                                 Jakarta Pusat 10340
                                             </p>
                                         </div>
-                                        <div className="pt-1">
-                                            <p className="text-sm">
-                                                Public Email:{" "}
-                                                <a
-                                                    href="mailto:ppid@brin.go.id"
-                                                    className="link link-primary"
-                                                >
-                                                    ppid@brin.go.id
-                                                </a>
-                                            </p>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -284,12 +274,27 @@ const NavBar = ({
                                     <h5 className="font-semibold mt-2">Tools</h5>
                                     <div className="space-y-2">
                                         <p className="text-sm">ARS Fox Delta ST12 Support</p>
-                                        <p className="text-xs text-gray-500">
-                                            This software supports ARS Fox Delta ST12 antenna
-                                            controller and communication protocols.
-                                        </p>
                                     </div>
                                 </div>
+
+                                {/* License Information */}
+                                {licenseInfo && (
+                                    <div className="mt-4">
+                                        <h5 className="font-semibold">LICENSED</h5>
+                                        <div className="space-y-1 text-xs">
+                                            <p>Product: {licenseInfo.product_name}</p>
+                                            <p>User: {licenseInfo.user_name}</p>
+                                            <p>
+                                                Valid Until:{" "}
+                                                {licenseInfo.valid_until
+                                                    ? new Date(
+                                                          licenseInfo.valid_until
+                                                      ).toLocaleDateString()
+                                                    : "Unlimited"}
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="space-y-2 border-l border-gray-200 pl-4">

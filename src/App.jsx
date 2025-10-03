@@ -68,6 +68,9 @@ function App() {
 
     // Tambahkan state untuk toggle tab
     const [showTabs, setShowTabs] = useState(false);
+    
+    // State untuk license info
+    const [licenseInfo, setLicenseInfo] = useState(null);
 
     const handleToggleTabs = () => {
         setShowTabs((prev) => {
@@ -76,8 +79,8 @@ function App() {
         });
     };
 
-    // Fungsi untuk mengatur ulang tampilan
-    const resetView = () => {
+    // Fungsi untuk center ke observer
+    const centerToObserver = () => {
         if (worldWindRef.current && worldWindRef.current.getWorldWindow) {
             const wwd = worldWindRef.current.getWorldWindow();
             if (wwd) {
@@ -86,12 +89,22 @@ function App() {
                 wwd.navigator.range = 23700000;
                 wwd.goTo(new WorldWind.Location(1, longitude));
                 wwd.redraw();
-                console.log(`View reset to range: 23700000, location: (1, ${longitude})`);
+                console.log(`View centered to observer at location: (1, ${longitude})`);
             } else {
                 console.warn("WorldWind instance not available.");
             }
         } else {
             console.warn("WorldWind ref not available.");
+        }
+    };
+
+    // Fungsi untuk reset WorldWind
+    const resetWorldWind = () => {
+        if (worldWindRef.current && worldWindRef.current.resetWorldWind) {
+            console.log("Restarting WorldWind instance...");
+            worldWindRef.current.resetWorldWind();
+        } else {
+            console.warn("WorldWind reset method not available.");
         }
     };
 
@@ -694,9 +707,9 @@ function App() {
 
     useEffect(() => {
         const inactivityThreshold = 60 * 1000; // 1 menit
-        // Setelah lastActivity berubah, jadwalkan resetView sekali setelah threshold
+        // Setelah lastActivity berubah, jadwalkan centerToObserver sekali setelah threshold
         const timeoutId = setTimeout(() => {
-            resetView();
+            centerToObserver();
         }, inactivityThreshold);
 
         // Saat lastActivity berubah (ada aktivitas baru), batalkan timeout sebelumnya
@@ -965,12 +978,14 @@ function App() {
         selectedTLESource,
     ]);
 
-    const handleLicenseVerified = (licenseInfo, isLimited = false) => {
+    const handleLicenseVerified = (licenseData, isLimited = false) => {
         if (isLimited) {
             console.log("App running in limited mode");
+            setLicenseInfo(null);
             // You can set state here for limited features
         } else {
-            console.log("License verified:", licenseInfo);
+            console.log("License verified:", licenseData);
+            setLicenseInfo(licenseData);
             // Full access granted
         }
     };
@@ -1048,12 +1063,22 @@ function App() {
                             fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
                             setEpochTLEDate={setEpochTLEDate}
                         />
+                        {/* Tombol Center to Observer */}
                         <button
-                            onClick={resetView}
-                            className="absolute bottom-4 left-4 bg-blue-500 hover:bg-blue-700 text-white text-xl font-bold py-1 px-2 rounded shadow-lg z-50"
+                            onClick={centerToObserver}
+                            className="absolute bottom-4 left-4 bg-green-500 hover:bg-green-700 text-white text-xl font-bold py-1 px-2 rounded shadow-lg z-50"
                             title="Center to Observer"
                         >
                             𖦏
+                        </button>
+                        
+                        {/* Tombol Reset WorldWind */}
+                        <button
+                            onClick={resetWorldWind}
+                            className="absolute bottom-4 left-16 bg-blue-500 hover:bg-blue-700 text-white text-xl font-bold py-1 px-2 rounded shadow-lg z-50"
+                            title="Reset WorldWind Map"
+                        >
+                            🔁
                         </button>
                     </div>
                     <NavBar
@@ -1121,6 +1146,7 @@ function App() {
                         setTleUpdateTrigger={setTleUpdateTrigger}
                         baudRate={baudRate} // Oper baudRate ke NavBar
                         setBaudRate={setBaudRate} // Oper setBaudRate ke NavBar
+                        licenseInfo={licenseInfo} // Oper licenseInfo ke NavBar
                     />
                 </div>
             </div>
