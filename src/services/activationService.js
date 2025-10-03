@@ -297,7 +297,7 @@ class ActivationService {
             if (existingActivations.length > 0) {
                 const activation = existingActivations[0];
 
-                if (activation.is_active) {
+                if (activation.is_active === 1) {
                     // Sudah aktif, return data yang ada
                     await connection.commit();
                     return {
@@ -314,7 +314,7 @@ class ActivationService {
                     // Reaktivasi device yang sebelumnya di-deactivate
                     await connection.execute(
                         `UPDATE activations 
-                         SET is_active = true 
+                         SET is_active = 1 
                          WHERE id = ?`,
                         [activation.id]
                     );
@@ -322,7 +322,7 @@ class ActivationService {
             } else {
                 // 4. Cek jumlah aktivasi yang sudah ada
                 const [activeCount] = await connection.execute(
-                    "SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = true",
+                    "SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = 1",
                     [license.id]
                 );
 
@@ -335,7 +335,7 @@ class ActivationService {
                 await connection.execute(
                     `INSERT INTO activations 
                      (license_id, hardware_id, motherboard_serial, mac_address, is_active) 
-                     VALUES (?, ?, ?, ?, true)`,
+                     VALUES (?, ?, ?, ?, 1)`,
                     [
                         license.id,
                         hardwareIdBuffer,
@@ -495,13 +495,18 @@ class ActivationService {
                 };
             }
 
-            // Optional: Online verification (check dengan server)
-            const shouldCheckOnline = this.shouldCheckOnline();
-            if (shouldCheckOnline) {
-                const onlineVerification = await this.verifyLicenseOnline();
-                if (!onlineVerification.valid) {
-                    return onlineVerification;
-                }
+            // Always check online untuk memastikan is_active status
+            // karena status bisa berubah kapan saja dari admin panel
+            console.log("🔍 Performing online license verification...");
+            const onlineVerification = await this.verifyLicenseOnline();
+
+            if (onlineVerification.offline) {
+                console.warn("⚠️ Online verification failed, using offline mode");
+            } else if (onlineVerification.valid) {
+                console.log("✅ Online license verification passed");
+            } else {
+                console.warn("❌ Online license verification failed:", onlineVerification.code);
+                return onlineVerification;
             }
 
             // Update last check time
@@ -578,7 +583,7 @@ class ActivationService {
             const hardwareIdBuffer = Buffer.from(this.licenseData.device_fingerprint, "hex");
             const [activationRows] = await connection.execute(
                 `SELECT * FROM activations 
-                 WHERE license_id = ? AND hardware_id = ? AND is_active = true`,
+                 WHERE license_id = ? AND hardware_id = ? AND is_active = 1`,
                 [license.id, hardwareIdBuffer]
             );
 
@@ -590,8 +595,8 @@ class ActivationService {
                 };
             }
 
-            // Update last verified time
-            await connection.execute("UPDATE activations SET last_verified = NOW() WHERE id = ?", [
+            // Update last verified time using updated_at column
+            await connection.execute("UPDATE activations SET updated_at = NOW() WHERE id = ?", [
                 activationRows[0].id,
             ]);
 
@@ -602,7 +607,13 @@ class ActivationService {
             };
         } catch (error) {
             // Jika tidak bisa connect ke database, allow offline usage
-            console.warn("Database verification failed, using offline mode:", error.message);
+            console.warn("🔌 Database verification failed, using offline mode:", error.message);
+
+            // Check if it's a schema issue
+            if (error.message.includes("Unknown column")) {
+                console.warn("📋 Database schema mismatch detected. Please check table structure.");
+            }
+
             return {
                 valid: true,
                 offline: true,
@@ -653,8 +664,8 @@ class ActivationService {
                 const hardwareIdBuffer = Buffer.from(this.licenseData.device_fingerprint, "hex");
                 await connection.execute(
                     `UPDATE activations 
-                     SET is_active = false, deactivation_reason = 'User deactivated' 
-                     WHERE license_id = ? AND hardware_id = ? AND is_active = true`,
+                     SET is_active = 0, deactivation_reason = 'User deactivated' 
+                     WHERE license_id = ? AND hardware_id = ? AND is_active = 1`,
                     [licenseId, hardwareIdBuffer]
                 );
 
