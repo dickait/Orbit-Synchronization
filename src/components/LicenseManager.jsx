@@ -182,8 +182,6 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                     </button>
                 </div>
             )}
-
-
         </>
     );
 };

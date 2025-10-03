@@ -68,7 +68,7 @@ function App() {
 
     // Tambahkan state untuk toggle tab
     const [showTabs, setShowTabs] = useState(false);
-    
+
     // State untuk license info
     const [licenseInfo, setLicenseInfo] = useState(null);
 
@@ -1071,7 +1071,7 @@ function App() {
                         >
                             𖦏
                         </button>
-                        
+
                         {/* Tombol Reset WorldWind */}
                         <button
                             onClick={resetWorldWind}
