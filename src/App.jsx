@@ -1060,6 +1060,7 @@ function App() {
                             fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
                             fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
                             setEpochTLEDate={setEpochTLEDate}
+                            licenseInfo={licenseInfo}
                         />
                         {/* Tombol Center to Observer */}
                         <button

@@ -9,6 +9,7 @@ const SatellitePasses = ({
     satellites,
     loadSatellitesFromSource,
     epochTLEDate,
+    licenseInfo,
 }) => {
     const [searchMode, setSearchMode] = useState("current");
     const [manualObserver, setManualObserver] = useState("");
@@ -179,7 +180,39 @@ const SatellitePasses = ({
     };
 
     return (
-        <div className="max-h-[75vh] overflow-y-auto p-4">
+        <div className="max-h-[75vh] overflow-y-auto p-4 relative">
+            {/* License Restriction Overlay */}
+            {!licenseInfo && (
+                <div className="absolute inset-0 bg-gray-200 bg-opacity-90 flex items-center justify-center z-50 rounded">
+                    <div className="text-center p-4">
+                        <div className="text-4xl mb-2">🔒</div>
+                        <h3 className="text-lg font-bold text-gray-700 mb-2">Feature Restricted</h3>
+                        <p className="text-sm text-gray-600 mb-3">
+                            Satellite Pass tracking is only available
+                            <br />
+                            in the licensed version.
+                        </p>
+                        <button
+                            className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded text-sm"
+                            onClick={() => {
+                                const aboutTab = document.querySelector(
+                                    'input[aria-label="About"]'
+                                );
+                                if (aboutTab) {
+                                    aboutTab.click();
+                                    const configButton = document.getElementById("config-toggle");
+                                    if (configButton && !configButton.textContent.includes("⬇️")) {
+                                        configButton.click();
+                                    }
+                                }
+                            }}
+                        >
+                            Buy License ($10)
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {/* Popup Error */}
             {errorMessage && (
                 <div className="fixed inset-0 flex items-center justify-center bg-opacity-50 z-50">

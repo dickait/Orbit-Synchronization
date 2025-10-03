@@ -225,13 +225,9 @@ const NavBar = ({
                                     </p>
                                     <p>National Research and Innovation Agency (BRIN), Indonesia</p>
                                 </div>
+                                <br />
                                 <div className="text-xs text-gray-500 mt-4">
                                     <p>© Copyright 2025 All Rights Reserved.</p>
-                                    <p>
-                                        This software is developed for research and innovation
-                                        purposes.
-                                    </p>
-                                    <p>Unauthorized distribution or modification is prohibited.</p>
                                 </div>
                             </div>
 
