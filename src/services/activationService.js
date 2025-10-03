@@ -288,7 +288,7 @@ class ActivationService {
             }
 
             // 3. Cek apakah device sudah pernah aktivasi
-            const hardwareIdBuffer = Buffer.from(requestData.device_fingerprint, 'hex');
+            const hardwareIdBuffer = Buffer.from(requestData.device_fingerprint, "hex");
             const [existingActivations] = await connection.execute(
                 "SELECT * FROM activations WHERE license_id = ? AND hardware_id = ?",
                 [license.id, hardwareIdBuffer]
@@ -331,7 +331,7 @@ class ActivationService {
                 }
 
                 // 5. Buat aktivasi baru
-                const hardwareIdBuffer = Buffer.from(requestData.device_fingerprint, 'hex');
+                const hardwareIdBuffer = Buffer.from(requestData.device_fingerprint, "hex");
                 await connection.execute(
                     `INSERT INTO activations 
                      (license_id, hardware_id, motherboard_serial, mac_address, is_active) 
@@ -339,8 +339,8 @@ class ActivationService {
                     [
                         license.id,
                         hardwareIdBuffer,
-                        requestData.device_name || 'Unknown',
-                        requestData.device_fingerprint.substring(0, 17) // Use part of fingerprint as MAC
+                        requestData.device_name || "Unknown",
+                        requestData.device_fingerprint.substring(0, 17), // Use part of fingerprint as MAC
                     ]
                 );
             }
@@ -575,7 +575,7 @@ class ActivationService {
             }
 
             // Verify activation
-            const hardwareIdBuffer = Buffer.from(this.licenseData.device_fingerprint, 'hex');
+            const hardwareIdBuffer = Buffer.from(this.licenseData.device_fingerprint, "hex");
             const [activationRows] = await connection.execute(
                 `SELECT * FROM activations 
                  WHERE license_id = ? AND hardware_id = ? AND is_active = true`,
@@ -650,7 +650,7 @@ class ActivationService {
                 const licenseId = licenseRows[0].id;
 
                 // Deactivate di database
-                const hardwareIdBuffer = Buffer.from(this.licenseData.device_fingerprint, 'hex');
+                const hardwareIdBuffer = Buffer.from(this.licenseData.device_fingerprint, "hex");
                 await connection.execute(
                     `UPDATE activations 
                      SET is_active = false, deactivation_reason = 'User deactivated' 
@@ -826,10 +826,7 @@ class AppLicenseManager {
  * EXPORT
  * ========================================
  */
-export {
-    ActivationService,
-    AppLicenseManager,
-};
+export { ActivationService, AppLicenseManager };
 
 /**
  * ========================================

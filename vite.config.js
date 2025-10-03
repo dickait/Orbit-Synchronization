@@ -8,6 +8,6 @@ export default defineConfig({
     server: {
         port: 5177, // OrSync port (avoiding conflicts)
         strictPort: true, // Exit if port is already in use (to avoid confusion)
-        host: 'localhost'
-    }
+        host: "localhost",
+    },
 });
