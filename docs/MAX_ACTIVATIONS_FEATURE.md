@@ -9,6 +9,7 @@ Fitur ini mencegah aktivasi lisensi jika jumlah aktivasi aktif sudah mencapai ba
 ## 🔧 Implementation Details
 
 ### 1. Database Schema
+
 ```sql
 -- Field max_activations di tabel licenses menentukan batas maksimum
 CREATE TABLE licenses (
@@ -29,6 +30,7 @@ CREATE TABLE activations (
 ### 2. Validation Logic
 
 #### In `checkLicenseStatus()`:
+
 - Untuk status `inactive`: Cek apakah sudah mencapai max_activations
 - Untuk status `active`: Cek apakah sudah mencapai max_activations untuk device baru
 
@@ -53,6 +55,7 @@ if (activeCount[0].count >= license.max_activations) {
 ```
 
 #### In `smartActivateLicense()`:
+
 - Validasi dilakukan sebelum aktivasi
 - Memberikan pesan error yang informatif
 - Tidak melakukan perubahan database jika limit tercapai
@@ -75,11 +78,12 @@ case "MAX_ACTIVATIONS_REACHED": {
 ## 🧪 Testing
 
 ### Test Data Setup
+
 Gunakan script `database/test_max_activations.sql` untuk membuat data test:
 
 ```sql
 -- License dengan max_activations = 2
-INSERT INTO licenses (..., max_activations, ...) VALUES 
+INSERT INTO licenses (..., max_activations, ...) VALUES
 (..., 2, ...);
 
 -- 2 activations aktif (mencapai limit)
@@ -132,36 +136,39 @@ Show Error Message        Success
 
 ## 🎯 Error Codes
 
-| Code | Description | Action |
-|------|-------------|---------|
-| `MAX_ACTIVATIONS_REACHED` | Batas maksimum tercapai | Prevent activation |
-| `LICENSE_INACTIVE` | License inactive tapi bisa diaktivasi | Allow activation |
-| `LICENSE_ACTIVE` | License active dan bisa diaktivasi | Allow activation |
-| `ALREADY_ACTIVATED` | Sudah aktif di device ini | Load existing activation |
+| Code                      | Description                           | Action                   |
+| ------------------------- | ------------------------------------- | ------------------------ |
+| `MAX_ACTIVATIONS_REACHED` | Batas maksimum tercapai               | Prevent activation       |
+| `LICENSE_INACTIVE`        | License inactive tapi bisa diaktivasi | Allow activation         |
+| `LICENSE_ACTIVE`          | License active dan bisa diaktivasi    | Allow activation         |
+| `ALREADY_ACTIVATED`       | Sudah aktif di device ini             | Load existing activation |
 
 ## 🛠️ Troubleshooting
 
 ### Q: License tidak bisa diaktivasi meskipun ada slot kosong
+
 **A**: Periksa database activations, mungkin ada record dengan `is_active = 1` yang tidak terlihat.
 
 ```sql
-SELECT COUNT(*) FROM activations 
+SELECT COUNT(*) FROM activations
 WHERE license_id = 'your-license-id' AND is_active = 1;
 ```
 
 ### Q: Ingin reset semua activations untuk testing
+
 **A**: Set semua activations ke inactive:
 
 ```sql
-UPDATE activations SET is_active = 0 
+UPDATE activations SET is_active = 0
 WHERE license_id = (SELECT id FROM licenses WHERE license_key = 'YOUR-LICENSE-KEY');
 ```
 
 ### Q: Ingin mengubah max_activations limit
+
 **A**: Update license record:
 
 ```sql
-UPDATE licenses SET max_activations = 5 
+UPDATE licenses SET max_activations = 5
 WHERE license_key = 'YOUR-LICENSE-KEY';
 ```
 

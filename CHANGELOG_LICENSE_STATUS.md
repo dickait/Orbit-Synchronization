@@ -3,47 +3,50 @@
 ## Perubahan Terbaru: Auto-Update Status Lisensi dari Inactive ke Active
 
 ### 🎯 **Fitur Baru**
+
 Saat melakukan aktivasi lisensi, sistem sekarang akan otomatis mengubah status lisensi dari `inactive` ke `active` di database jika diperlukan.
 
 ### 🔧 **Perubahan Kode**
 
 #### 1. **File: `src/services/activationService.js`**
+
 **Lokasi:** Method `smartActivateLicense()` - Line ~1037-1043
 
 **Perubahan:**
+
 ```javascript
 // Check and update license status from inactive to active if needed
 if (statusCheck.status === "inactive") {
-    await connection.execute(
-        "UPDATE licenses SET status = 'active', updated_at = NOW() WHERE id = ?",
-        [licenseId]
-    );
-    console.log("✅ License status updated from 'inactive' to 'active' for license:", licenseKey);
+  await connection.execute("UPDATE licenses SET status = 'active', updated_at = NOW() WHERE id = ?", [licenseId]);
+  console.log("✅ License status updated from 'inactive' to 'active' for license:", licenseKey);
 } else if (statusCheck.status === "active") {
-    console.log("ℹ️ License was already in 'active' status, no status update needed");
+  console.log("ℹ️ License was already in 'active' status, no status update needed");
 }
 ```
 
 #### 2. **File: `src/components/LicenseActivation.jsx`**
+
 **Lokasi:** Method `handleActivation()` - Line ~108-113
 
 **Perubahan:**
+
 ```javascript
 if (result.success) {
-    console.log("🎉 License activated successfully:", result);
-    
-    // Show appropriate success message based on previous status
-    if (statusCheck.status === "inactive") {
-        console.log("📝 License status changed from inactive to active");
-    }
-    
-    onActivationSuccess(result.data);
+  console.log("🎉 License activated successfully:", result);
+
+  // Show appropriate success message based on previous status
+  if (statusCheck.status === "inactive") {
+    console.log("📝 License status changed from inactive to active");
+  }
+
+  onActivationSuccess(result.data);
 }
 ```
 
 ### 🚀 **Cara Kerja**
 
-1. **Sebelumnya:** 
+1. **Sebelumnya:**
+
    - Sistem hanya menambahkan record aktivasi baru di tabel `activations`
    - Status lisensi di tabel `licenses` tetap `inactive`
 
@@ -58,6 +61,7 @@ if (result.success) {
 ### 🔍 **Log dan Debug**
 
 Sistem akan menampilkan log berikut:
+
 - `✅ License status updated from 'inactive' to 'active' for license: XXXX-XXXX-XXXX-XXXX`
 - `ℹ️ License was already in 'active' status, no status update needed`
 - `📝 License status changed from inactive to active` (di UI)
@@ -65,9 +69,10 @@ Sistem akan menampilkan log berikut:
 ### 🗄️ **Perubahan Database**
 
 **Tabel yang terpengaruh:** `licenses`
+
 ```sql
-UPDATE licenses 
-SET status = 'active', updated_at = NOW() 
+UPDATE licenses
+SET status = 'active', updated_at = NOW()
 WHERE id = ? AND status = 'inactive'
 ```
 
@@ -76,17 +81,19 @@ WHERE id = ? AND status = 'inactive'
 Untuk menguji fitur ini:
 
 1. **Setup lisensi dengan status `inactive`:**
+
    ```sql
-   INSERT INTO licenses (license_key, status, max_activations) 
+   INSERT INTO licenses (license_key, status, max_activations)
    VALUES ('TEST-1234-5678-9ABC', 'inactive', 1);
    ```
 
 2. **Lakukan aktivasi** melalui UI aplikasi
 
 3. **Verifikasi perubahan:**
+
    ```sql
-   SELECT license_key, status, updated_at 
-   FROM licenses 
+   SELECT license_key, status, updated_at
+   FROM licenses
    WHERE license_key = 'TEST-1234-5678-9ABC';
    ```
 
@@ -98,6 +105,7 @@ Untuk menguji fitur ini:
 ### 🛡️ **Error Handling**
 
 Fitur ini terintegrasi dengan sistem transaction database:
+
 - Jika update status gagal, seluruh aktivasi akan rollback
 - Database connection error akan ditangani dengan proper error message
 - Log error akan muncul di console untuk debugging
@@ -113,4 +121,4 @@ Fitur ini terintegrasi dengan sistem transaction database:
 
 **Tanggal Implementasi:** 5 Oktober 2025  
 **Tested On:** OrSync v25.0.0  
-**Database:** MySQL 8.0+  
+**Database:** MySQL 8.0+
