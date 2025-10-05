@@ -93,6 +93,14 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
                             "License has been revoked and cannot be used. Please contact support."
                         );
                         break;
+                    case "MAX_ACTIVATIONS_REACHED": {
+                        const { current_activations, max_activations } = statusCheck.data || {};
+                        setError(
+                            `Maximum activations reached (${current_activations}/${max_activations}). ` +
+                            "Please deactivate the license on another device first, or contact support for additional activations."
+                        );
+                        break;
+                    }
                     case "CONNECTION_ERROR":
                         setError("Database connection error. Please try again.");
                         break;
@@ -109,6 +117,12 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
 
             if (result.success) {
                 console.log("🎉 License activated successfully:", result);
+                
+                // Show appropriate success message based on previous status
+                if (statusCheck.status === "inactive") {
+                    console.log("📝 License status changed from inactive to active");
+                }
+                
                 onActivationSuccess(result.data);
             } else {
                 // Handle activation-specific errors

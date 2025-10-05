@@ -814,7 +814,31 @@ class ActivationService {
 
                 // Check license status
                 switch (license.status) {
-                    case "inactive":
+                    case "inactive": {
+                        // Check if max activations limit reached for inactive licenses too
+                        const [inactiveCount] = await connection.execute(
+                            "SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = 1",
+                            [license.id]
+                        );
+
+                        if (inactiveCount[0].count >= license.max_activations) {
+                            console.log(`❌ Maximum activations reached for inactive license ${licenseKey}: ${inactiveCount[0].count}/${license.max_activations}`);
+                            return {
+                                valid: false,
+                                status: "max_activations_reached",
+                                error: `Maximum activations reached (${inactiveCount[0].count}/${license.max_activations}). Cannot activate on more devices.`,
+                                code: "MAX_ACTIVATIONS_REACHED",
+                                canActivate: false,
+                                data: {
+                                    product_name: license.product_name,
+                                    user_name: license.user_name,
+                                    valid_until: license.valid_until,
+                                    max_activations: license.max_activations,
+                                    current_activations: inactiveCount[0].count,
+                                },
+                            };
+                        }
+
                         return {
                             valid: true,
                             status: "inactive",
@@ -826,10 +850,13 @@ class ActivationService {
                                 user_name: license.user_name,
                                 valid_until: license.valid_until,
                                 license_id: license.id,
+                                max_activations: license.max_activations,
+                                current_activations: inactiveCount[0].count,
                             },
                         };
+                    }
 
-                    case "active":
+                    case "active": {
                         // Check if already activated on this device
                         const deviceFingerprint = await this.generateHardwareFingerprint();
                         const hardwareIdBuffer = Buffer.from(deviceFingerprint, "hex");
@@ -854,6 +881,30 @@ class ActivationService {
                                 },
                             };
                         } else {
+                            // Check if max activations limit reached before allowing activation
+                            const [activeCount] = await connection.execute(
+                                "SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = 1",
+                                [license.id]
+                            );
+
+                            if (activeCount[0].count >= license.max_activations) {
+                                console.log(`❌ Maximum activations reached for license ${licenseKey}: ${activeCount[0].count}/${license.max_activations}`);
+                                return {
+                                    valid: false,
+                                    status: "max_activations_reached",
+                                    error: `Maximum activations reached (${activeCount[0].count}/${license.max_activations}). Cannot activate on more devices.`,
+                                    code: "MAX_ACTIVATIONS_REACHED",
+                                    canActivate: false,
+                                    data: {
+                                        product_name: license.product_name,
+                                        user_name: license.user_name,
+                                        valid_until: license.valid_until,
+                                        max_activations: license.max_activations,
+                                        current_activations: activeCount[0].count,
+                                    },
+                                };
+                            }
+
                             return {
                                 valid: true,
                                 status: "active",
@@ -865,11 +916,14 @@ class ActivationService {
                                     user_name: license.user_name,
                                     valid_until: license.valid_until,
                                     license_id: license.id,
+                                    max_activations: license.max_activations,
+                                    current_activations: activeCount[0].count,
                                 },
                             };
                         }
+                    }
 
-                    case "revoked":
+                    case "revoked": {
                         return {
                             valid: false,
                             status: "revoked",
@@ -881,8 +935,9 @@ class ActivationService {
                                 user_name: license.user_name,
                             },
                         };
+                    }
 
-                    case "expired":
+                    case "expired": {
                         return {
                             valid: false,
                             status: "expired",
@@ -897,8 +952,9 @@ class ActivationService {
                                 valid_until: license.valid_until,
                             },
                         };
+                    }
 
-                    default:
+                    default: {
                         return {
                             valid: false,
                             status: "unknown",
@@ -906,6 +962,7 @@ class ActivationService {
                             code: "UNKNOWN_STATUS",
                             canActivate: false,
                         };
+                    }
                 }
             } finally {
                 await connection.end();
@@ -946,6 +1003,18 @@ class ActivationService {
             const statusCheck = await this.checkLicenseStatus(licenseKey);
 
             if (!statusCheck.valid && !statusCheck.canActivate) {
+                // Add more detailed error message for max activations reached
+                if (statusCheck.code === "MAX_ACTIVATIONS_REACHED") {
+                    const { current_activations, max_activations } = statusCheck.data || {};
+                    return {
+                        success: false,
+                        error: `Maximum activations reached (${current_activations}/${max_activations}). Cannot activate on more devices.`,
+                        code: statusCheck.code,
+                        status: statusCheck.status,
+                        data: statusCheck.data || null,
+                    };
+                }
+
                 return {
                     success: false,
                     error: statusCheck.error,
@@ -1034,6 +1103,17 @@ class ActivationService {
                             ]
                         );
                         console.log("✅ Created new license activation");
+                    }
+
+                    // Check and update license status from inactive to active if needed
+                    if (statusCheck.status === "inactive") {
+                        await connection.execute(
+                            "UPDATE licenses SET status = 'active', updated_at = NOW() WHERE id = ?",
+                            [licenseId]
+                        );
+                        console.log("✅ License status updated from 'inactive' to 'active' for license:", licenseKey);
+                    } else if (statusCheck.status === "active") {
+                        console.log("ℹ️ License was already in 'active' status, no status update needed");
                     }
 
                     await connection.commit();
