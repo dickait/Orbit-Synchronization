@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import LicenseRestrictedPopup from "./LicenseRestrictedPopup";
 
 const TopNavBar = ({
     currentTime,
@@ -28,12 +29,14 @@ const TopNavBar = ({
     observers,
     setSelectedObserver,
     baudRate, // Tambahkan prop baudRate
+    licenseInfo, // Tambahkan prop licenseInfo
 }) => {
     const [isUpdating, setIsUpdating] = useState(false);
     const [localErrorMessage, setLocalErrorMessage] = useState("");
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [notification, setNotification] = useState(null);
     const [isTLEOutdated, setIsTLEOutdated] = useState(false);
+    const [showLicensePopup, setShowLicensePopup] = useState(false);
 
     const getDayDifference = () => {
         if (!epochTLE) return 0;
@@ -54,6 +57,12 @@ const TopNavBar = ({
     }, [currentTime, epochTLE]);
 
     const handleUpdateTLE = async () => {
+        // Check license first
+        if (!licenseInfo) {
+            setShowLicensePopup(true);
+            return;
+        }
+        
         if (!selectedTLESource) {
             setLocalErrorMessage("Please select a TLE source to update.");
             return;
@@ -175,6 +184,10 @@ const TopNavBar = ({
         setLocalErrorMessage("");
     };
 
+    const closeLicensePopup = () => {
+        setShowLicensePopup(false);
+    };
+
     return (
         <div
             className="navbar fixed top-0 w-full bg-base-200 shadow-md z-40 h-[67px]"
@@ -207,6 +220,14 @@ const TopNavBar = ({
                         </div>
                     </div>
                 )}
+
+                {/* License Restriction Popup */}
+                <LicenseRestrictedPopup
+                    isVisible={showLicensePopup}
+                    onClose={closeLicensePopup}
+                    featureName="TLE Update feature"
+                    description="is only available in the licensed version."
+                />
 
                 {/* Baris 1 */}
                 <div className="grid grid-cols-1 sm:grid-cols-[0.7fr_1.1fr_1fr_1.5fr] gap-2 items-center text-sm">
@@ -378,12 +399,20 @@ const TopNavBar = ({
                     </div>
                     <div className="flex gap-x-1 justify-start items-center">
                         <button
-                            className="btn btn-xs bg-blue-500 text-white"
+                            className={`btn btn-xs text-white ${
+                                !licenseInfo 
+                                    ? "bg-gray-400 hover:bg-gray-500" 
+                                    : "bg-blue-500 hover:bg-blue-600"
+                            }`}
                             onClick={handleUpdateTLE}
                             disabled={isUpdating}
-                            title="Update TLE"
+                            title={
+                                !licenseInfo 
+                                    ? "Update TLE - License Required (Click for details)" 
+                                    : "Update TLE"
+                            }
                         >
-                            {isUpdating ? "Updating..." : "🔄 Update TLE"}
+                            {!licenseInfo ? "🔒 Update TLE" : isUpdating ? "Updating..." : "🔄 Update TLE"}
                         </button>
                         <select
                             className={`select select-xs text-white w-50 ${

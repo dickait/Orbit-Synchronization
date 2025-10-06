@@ -191,6 +191,7 @@ const NavBar = ({
               fetchSatellitePositionForObserver={fetchSatellitePositionForObserver}
               fetchSatellitePassesForObserver={fetchSatellitePassesForObserver}
               setTleUpdateTrigger={setTleUpdateTrigger}
+              licenseInfo={licenseInfo}
             />
           </div>
 

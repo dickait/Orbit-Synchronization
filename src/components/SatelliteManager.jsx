@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import LicenseRestrictedPopup from "./LicenseRestrictedPopup";
 
 const SatelliteManager = ({
     tleSources,
@@ -22,10 +23,12 @@ const SatelliteManager = ({
     fetchSatellitePositionForObserver,
     fetchSatellitePassesForObserver,
     setTleUpdateTrigger,
+    licenseInfo, // Tambahkan prop licenseInfo
 }) => {
     const [sourceTLEType, setSourceTLEType] = useState("link");
     const [isUpdating, setIsUpdating] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
+    const [showLicensePopup, setShowLicensePopup] = useState(false);
 
     const getDayDifference = () => {
         if (!epochTLEDate) return 0;
@@ -49,6 +52,12 @@ const SatelliteManager = ({
     };
 
     const handleUpdateTLE = async () => {
+        // Check license first
+        if (!licenseInfo) {
+            setShowLicensePopup(true);
+            return;
+        }
+        
         if (!selectedTLESource) {
             setErrorMessage("Please select a TLE source to update.");
             return;
@@ -111,6 +120,10 @@ const SatelliteManager = ({
         setErrorMessage("");
     };
 
+    const closeLicensePopup = () => {
+        setShowLicensePopup(false);
+    };
+
     return (
         <div className="grid grid-cols-[350px_auto_300px] gap-4 mt-2">
             {errorMessage && (
@@ -127,6 +140,14 @@ const SatelliteManager = ({
                     </div>
                 </div>
             )}
+
+            {/* License Restriction Popup */}
+            <LicenseRestrictedPopup
+                isVisible={showLicensePopup}
+                onClose={closeLicensePopup}
+                featureName="TLE Update feature"
+                description="is only available in the licensed version."
+            />
 
             {/* Column 1: Add/Edit TLE Source */}
             <div>
@@ -302,11 +323,20 @@ const SatelliteManager = ({
                     </div>
                 </div>
                 <button
-                    className="btn bg-blue-500 text-white btn-sm mt-2 w-full"
+                    className={`btn btn-sm mt-2 w-full text-white ${
+                        !licenseInfo 
+                            ? "bg-gray-400 hover:bg-gray-500" 
+                            : "bg-blue-500 hover:bg-blue-600"
+                    }`}
                     onClick={handleUpdateTLE}
                     disabled={isUpdating}
+                    title={
+                        !licenseInfo 
+                            ? "Update TLE - License Required (Click for details)" 
+                            : "Update TLE"
+                    }
                 >
-                    {isUpdating ? "Updating..." : "Update TLE"}
+                    {!licenseInfo ? "🔒 Update TLE" : isUpdating ? "Updating..." : "Update TLE"}
                 </button>
             </div>
         </div>

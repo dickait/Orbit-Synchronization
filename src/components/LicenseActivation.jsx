@@ -303,11 +303,12 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
           {/* Footer Info */}
           <div className="mt-6 pt-4 border-t border-base-200">
             <p className="text-xs text-base-content/50 text-center">
-              Need a license? Contact{" "}
+              Need a free license? Contact{" "}
               <span className="text-primary cursor-pointer hover:underline">
                 <p className="text-blue-600 font-medium cursor-pointer hover:underline">
-                  <a href="mailto:dicka.ariptian.rahayu@brin.go.id?subject=License%20Purchase%20for%20OrSync&body=Dear%20BRIN%2C%0A%0AI%20would%20like%20to%20purchase%20a%20license%20for%20OrSync.%20Please%20provide%20me%20with%20the%20necessary%20details.%0A%0AThank%20you.%0A">
-                    dicka.ariptian.rahayu@brin.go.id
+                  {/* Link to request a free license for OrSync */}
+                  <a href="mailto:dicka.ariptian.rahayu@brin.go.id?subject=Free%20License%20Request%20for%20OrSync&body=Dear%20BRIN%2C%0A%0AI%20would%20like%20to%20request%20a%20free%20license%20for%20OrSync.%20Here%20are%20my%20details%3A%0A%0AName%3A%20%0AEmail%3A%20%0AAffiliation%2FInstitution%3A%20%0ACountry%3A%20%0APurpose%20of%20Use%20(e.g.%2C%20academic%20research%2C%20non-commercial%20project)%3A%20%0A%0AThank%20you%20for%20your%20consideration.">
+                    Request a free license
                   </a>
                 </p>
               </span>
