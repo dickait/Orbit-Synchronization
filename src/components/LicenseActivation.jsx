@@ -122,12 +122,14 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
 
       if (result.success) {
         console.log("🎉 License activated successfully:", result);
+        console.log("📋 License data to be sent:", result.data);
 
         // Show appropriate success message based on previous status
         if (statusCheck.status === "inactive") {
           console.log("📝 License status changed from inactive to active");
         }
 
+        console.log("📤 Calling onActivationSuccess with data:", result.data);
         onActivationSuccess(result.data);
       } else {
         // Handle sanitized activation errors

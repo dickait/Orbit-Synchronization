@@ -979,13 +979,17 @@ function App() {
     ]);
 
     const handleLicenseVerified = (licenseData, isLimited = false) => {
+        console.log("📥 handleLicenseVerified called with:", { licenseData, isLimited });
+        
         if (isLimited) {
-            console.log("App running in limited mode");
+            console.log("🔒 App running in limited mode");
             setLicenseInfo(null); // No license info = limited mode
         } else {
-            console.log("License verified:", licenseData);
+            console.log("✅ License verified, setting full mode with data:", licenseData);
             setLicenseInfo(licenseData); // Has license info = full mode
         }
+        
+        console.log("🔄 License state updated, licenseInfo:", isLimited ? null : licenseData);
     };
 
     return (

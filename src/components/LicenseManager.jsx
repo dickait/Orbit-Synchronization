@@ -252,6 +252,8 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
     };
 
     const handleActivationSuccess = async (data) => {
+        console.log("🎉 License activation success, data received:", data);
+        
         setShowActivation(false);
         setLicenseStatus("activated");
         setLicenseInfo(data);
@@ -260,9 +262,15 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
         // Start periodic check setelah activation berhasil
         startPeriodicCheck();
 
+        console.log("📤 Calling onLicenseVerified with data:", data, "and fullMode flag");
         if (onLicenseVerified) {
-            onLicenseVerified(data, false); // full mode
+            // Use setTimeout to ensure state updates are processed
+            setTimeout(() => {
+                onLicenseVerified(data, false); // full mode
+            }, 100);
         }
+        
+        console.log("✅ License activation success handling completed");
     };
 
     const handleSkipActivation = () => {
