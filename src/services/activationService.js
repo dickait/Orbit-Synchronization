@@ -904,6 +904,36 @@ class ActivationService {
         // Check license status
         switch (license.status) {
           case "inactive": {
+            // Check if this device has been manually disabled by admin (even for inactive licenses)
+            const deviceFingerprint = await this.generateHardwareFingerprint();
+            const hardwareIdBuffer = Buffer.from(deviceFingerprint, "hex");
+
+            // Check if device was manually disabled by admin
+            const [disabledRows] = await connection.execute(
+              `SELECT * FROM activations 
+               WHERE license_id = ? AND hardware_id = ? AND is_active = 0 
+               AND deactivation_reason LIKE '%manual%'`,
+              [license.id, hardwareIdBuffer]
+            );
+
+            if (disabledRows.length > 0) {
+              console.log(`🚫 Device manually disabled by admin for inactive license ${licenseKey}`);
+              return {
+                valid: false,
+                status: "device_disabled",
+                error: "This device has been manually disabled by administrator and cannot be reactivated",
+                code: "DEVICE_DISABLED_BY_ADMIN",
+                canActivate: false,
+                data: {
+                  product_name: license.product_name,
+                  user_name: license.user_name,
+                  valid_until: license.valid_until,
+                  disabled_at: disabledRows[0].updated_at,
+                  deactivation_reason: disabledRows[0].deactivation_reason,
+                },
+              };
+            }
+
             // Check if max activations limit reached for inactive licenses too
             const [inactiveCount] = await connection.execute("SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = 1", [license.id]);
 
@@ -943,10 +973,37 @@ class ActivationService {
           }
 
           case "active": {
-            // Check if already activated on this device
+            // Check if this device has been manually disabled by admin
             const deviceFingerprint = await this.generateHardwareFingerprint();
             const hardwareIdBuffer = Buffer.from(deviceFingerprint, "hex");
 
+            // Check if device was manually disabled by admin
+            const [disabledRows] = await connection.execute(
+              `SELECT * FROM activations 
+               WHERE license_id = ? AND hardware_id = ? AND is_active = 0 
+               AND deactivation_reason LIKE '%manual%'`,
+              [license.id, hardwareIdBuffer]
+            );
+
+            if (disabledRows.length > 0) {
+              console.log(`🚫 Device manually disabled by admin for license ${licenseKey}`);
+              return {
+                valid: false,
+                status: "device_disabled",
+                error: "This device has been manually disabled by administrator and cannot be reactivated",
+                code: "DEVICE_DISABLED_BY_ADMIN",
+                canActivate: false,
+                data: {
+                  product_name: license.product_name,
+                  user_name: license.user_name,
+                  valid_until: license.valid_until,
+                  disabled_at: disabledRows[0].updated_at,
+                  deactivation_reason: disabledRows[0].deactivation_reason,
+                },
+              };
+            }
+
+            // Check if already activated on this device
             const [activationRows] = await connection.execute("SELECT * FROM activations WHERE license_id = ? AND hardware_id = ? AND is_active = 1", [
               license.id,
               hardwareIdBuffer,
