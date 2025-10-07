@@ -73,33 +73,44 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
       const statusCheck = await window.electronAPI.checkLicenseStatus(licenseKey);
 
       if (!statusCheck.valid) {
-        // Handle different error cases with specific messages
-        switch (statusCheck.code) {
-          case "INVALID_FORMAT":
-            setError("Invalid license key format");
-            break;
-          case "LICENSE_NOT_FOUND":
-            setError("License not found in database. Please check your license key.");
-            break;
-          case "LICENSE_EXPIRED":
-            setError(`License has expired on ${formatDate(statusCheck.data?.valid_until)}. Please renew your license.`);
-            break;
-          case "LICENSE_REVOKED":
-            setError("License has been revoked and cannot be used. Please contact support.");
-            break;
-          case "MAX_ACTIVATIONS_REACHED": {
-            const { current_activations, max_activations } = statusCheck.data || {};
-            setError(
-              `Maximum activations reached (${current_activations}/${max_activations}). ` +
-                "Please deactivate the license on another device first, or contact support for additional activations."
-            );
-            break;
+        // Handle sanitized error responses
+        if (statusCheck.category && statusCheck.suggestions) {
+          // New sanitized error format
+          setError(statusCheck.error);
+          
+          // Log suggestions untuk debugging (tidak ditampilkan ke user)
+          console.info("Error suggestions:", statusCheck.suggestions);
+        } else {
+          // Fallback untuk format error lama
+          switch (statusCheck.code) {
+            case "INVALID_FORMAT":
+              setError("Invalid license key format. Please check your license key.");
+              break;
+            case "LICENSE_NOT_FOUND":
+              setError("License not found. Please check your license key and try again.");
+              break;
+            case "LICENSE_EXPIRED":
+              setError("Your license has expired. Please renew your license.");
+              break;
+            case "LICENSE_REVOKED":
+              setError("License has been deactivated. Please contact support.");
+              break;
+            case "MAX_ACTIVATIONS_REACHED": {
+              const { current_activations, max_activations } = statusCheck.data || {};
+              setError(
+                `License activation limit reached (${current_activations}/${max_activations}). ` +
+                  "Please contact support for assistance."
+              );
+              break;
+            }
+            case "CONNECTION_ERROR":
+            case "CONNECTION_REFUSED":
+            case "CONNECTION_TIMEOUT":
+              setError("Unable to connect to license service. Please check your internet connection and try again.");
+              break;
+            default:
+              setError("License validation failed. Please try again or contact support.");
           }
-          case "CONNECTION_ERROR":
-            setError("Database connection error. Please try again.");
-            break;
-          default:
-            setError(statusCheck.error || "License validation failed");
         }
         setIsActivating(false);
         return;
@@ -119,23 +130,37 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
 
         onActivationSuccess(result.data);
       } else {
-        // Handle activation-specific errors
-        switch (result.code) {
-          case "ALREADY_ACTIVATED":
-            setError("License is already activated on this device");
-            // Still call success since license is working
+        // Handle sanitized activation errors
+        if (result.category && result.suggestions) {
+          // New sanitized error format
+          setError(result.error);
+          
+          // Special handling untuk ALREADY_ACTIVATED
+          if (result.code === "ALREADY_ACTIVATED") {
             onActivationSuccess(result.data);
-            break;
-          case "CONNECTION_ERROR":
-            setError("Database connection error. Please try again.");
-            break;
-          default:
-            setError(result.error || "Activation failed");
+          }
+        } else {
+          // Fallback untuk format error lama
+          switch (result.code) {
+            case "ALREADY_ACTIVATED":
+              setError("License is already activated on this device");
+              onActivationSuccess(result.data);
+              break;
+            case "CONNECTION_ERROR":
+            case "CONNECTION_REFUSED": 
+            case "CONNECTION_TIMEOUT":
+              setError("Unable to connect to license service. Please check your internet connection.");
+              break;
+            default:
+              setError("License activation failed. Please try again or contact support.");
+          }
         }
       }
     } catch (err) {
-      setError("Network error: Unable to connect to license server");
-      console.error("Activation error:", err);
+      // Generic network error
+      setError("Unable to connect to license service. Please check your internet connection and try again.");
+      // Log original error untuk debugging (tidak terlihat user)
+      console.error("Activation network error:", err);
     } finally {
       setIsActivating(false);
     }

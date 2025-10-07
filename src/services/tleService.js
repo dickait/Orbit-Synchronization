@@ -2,6 +2,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
+import { sanitizeErrorForUser, logErrorForDebugging } from "../utils/errorSanitizer.js";
 
 // Required for ES Modules
 const __filename = fileURLToPath(import.meta.url);
@@ -21,14 +22,18 @@ const initializeTLEDir = async () => {
     try {
         await fs.mkdir(tleDir, { recursive: true });
     } catch (err) {
-        console.error("Error creating TLE directory:", err);
+        logErrorForDebugging(err, 'initializeTLEDir');
+        console.error("Error creating TLE directory - Please check permissions");
     }
 };
 
 // Fetch TLE from URL
 export const fetchTLEFromURL = async (url) => {
     const response = await fetch(url);
-    if (!response.ok) throw new Error("Failed to fetch TLE data");
+    if (!response.ok) {
+        const sanitizedError = sanitizeErrorForUser(new Error(`HTTP ${response.status}`), 'network_request');
+        throw new Error(sanitizedError.error);
+    }
     return await response.text();
 };
 

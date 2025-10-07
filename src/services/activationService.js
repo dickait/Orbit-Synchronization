@@ -33,6 +33,7 @@ import path from "path";
 import mysql from "mysql2/promise";
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
+import { sanitizeErrorForUser, logErrorForDebugging } from "../utils/errorSanitizer.js";
 
 dotenv.config();
 
@@ -128,8 +129,12 @@ class ActivationService {
       this.deviceFingerprint = fingerprint;
       return fingerprint;
     } catch (error) {
-      console.error("Error generating hardware fingerprint:", error);
-      throw new Error("Failed to generate device fingerprint");
+      // Log untuk debugging
+      logErrorForDebugging(error, 'generateHardwareFingerprint');
+      
+      // Return sanitized error untuk user
+      const sanitizedError = sanitizeErrorForUser(error, 'device_fingerprint');
+      throw new Error(sanitizedError.error);
     }
   }
 
@@ -240,8 +245,16 @@ class ActivationService {
       console.log("Database connected successfully");
       return this.dbConnection;
     } catch (error) {
-      console.error("Database connection failed:", error);
-      throw new Error("Failed to connect to license database: " + error.message);
+      // Log untuk debugging
+      logErrorForDebugging(error, 'connectToDatabase', {
+        host: '[REDACTED]',
+        port: '[REDACTED]',
+        database: '[REDACTED]'
+      });
+
+      // Return sanitized error untuk user
+      const sanitizedError = sanitizeErrorForUser(error, 'database_connection');
+      throw new Error(sanitizedError.error);
     }
   }
 
@@ -941,23 +954,21 @@ class ActivationService {
         await connection.end();
       }
     } catch (error) {
-      console.error("❌ License status check failed:", error);
+      // Log untuk debugging
+      logErrorForDebugging(error, 'checkLicenseStatus', {
+        licenseKey: licenseKey?.substring(0, 8) + '...',
+        timestamp: new Date().toISOString()
+      });
 
-      // Handle specific database connection errors
-      if (error.message && error.message.includes("connection is in closed state")) {
-        return {
-          valid: false,
-          status: "connection_error",
-          error: "Database connection error. Please try again.",
-          code: "CONNECTION_ERROR",
-        };
-      }
-
+      // Return sanitized error untuk user
+      const sanitizedError = sanitizeErrorForUser(error, 'license_check');
       return {
         valid: false,
         status: "error",
-        error: error.message || "License status check failed",
-        code: "CHECK_ERROR",
+        error: sanitizedError.error,
+        code: sanitizedError.code,
+        category: sanitizedError.category,
+        suggestions: sanitizedError.suggestions,
       };
     }
   }
@@ -1097,21 +1108,20 @@ class ActivationService {
         }
       }
     } catch (error) {
-      console.error("❌ Smart license activation failed:", error);
+      // Log untuk debugging
+      logErrorForDebugging(error, 'smartActivateLicense', {
+        licenseKey: licenseKey?.substring(0, 8) + '...',
+        timestamp: new Date().toISOString()
+      });
 
-      // Handle specific database connection errors
-      if (error.message && error.message.includes("connection is in closed state")) {
-        return {
-          success: false,
-          error: "Database connection error. Please try again.",
-          code: "CONNECTION_ERROR",
-        };
-      }
-
+      // Return sanitized error untuk user
+      const sanitizedError = sanitizeErrorForUser(error, 'license_activation');
       return {
         success: false,
-        error: error.message || "License activation failed",
-        code: "ACTIVATION_ERROR",
+        error: sanitizedError.error,
+        code: sanitizedError.code,
+        category: sanitizedError.category,
+        suggestions: sanitizedError.suggestions,
       };
     }
   }

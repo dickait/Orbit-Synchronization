@@ -314,7 +314,8 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                 <LicenseActivation
                     onActivationSuccess={handleActivationSuccess}
                     onSkip={
-                        licenseStatus === "not_activated" || licenseStatus === "inactive"
+                        // Allow skip untuk semua status kecuali yang sudah active/valid
+                        licenseStatus !== "active" && licenseStatus !== "valid"
                             ? handleSkipActivation
                             : null
                     }
