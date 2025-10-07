@@ -53,8 +53,7 @@ class ActivationService {
         password: config.database?.password || process.env.DB_PASSWORD || "",
         database: config.database?.database || process.env.DB_NAME || "license_app",
         connectTimeout: config.database?.connectTimeout || 10000,
-        acquireTimeout: config.database?.acquireTimeout || 10000,
-        timeout: config.database?.timeout || 10000,
+        // Remove acquireTimeout and timeout as they're not valid for single connections
       },
 
       // Path untuk menyimpan file activation
@@ -135,6 +134,83 @@ class ActivationService {
       // Return sanitized error untuk user
       const sanitizedError = sanitizeErrorForUser(error, 'device_fingerprint');
       throw new Error(sanitizedError.error);
+    }
+  }
+
+  /**
+   * ========================================
+   * DETAILED HARDWARE INFORMATION
+   * ========================================
+   * 
+   * Mendapatkan informasi hardware detail menggunakan systeminformation
+   * untuk disimpan di database activations table
+   */
+  async getDetailedHardwareInfo() {
+    try {
+      // Import systeminformation di sini untuk menghindari dependency issues pada server
+      const si = (await import('systeminformation')).default;
+      
+      console.log("🔍 Gathering detailed hardware information...");
+
+      // Gather hardware information
+      const [
+        boardData,
+        cpuData,
+        diskData,
+        netData,
+        osData
+      ] = await Promise.all([
+        si.baseboard(),
+        si.cpu(),
+        si.diskLayout(),
+        si.networkInterfaces("default"),
+        si.osInfo()
+      ]);
+
+      const hardwareInfo = {
+        motherboardSerial: boardData.serial || "N/A",
+        cpuSignature: cpuData.signature || cpuData.model || "N/A",
+        diskSerial: diskData.length > 0 ? (diskData[0].serialNum || "N/A") : "N/A",
+        macAddress: netData.mac || "N/A",
+        localIp: netData.ip4 || "N/A",
+        platform: osData.platform || os.platform(),
+        arch: osData.arch || os.arch(),
+        hostname: osData.hostname || os.hostname(),
+      };
+
+      console.log("✅ Detailed hardware information gathered");
+      return hardwareInfo;
+    } catch (error) {
+      console.warn("⚠️ Failed to get detailed hardware info, using fallback:", error.message);
+      
+      // Fallback ke basic hardware info
+      const networks = os.networkInterfaces();
+      let macAddress = "N/A";
+      let localIp = "N/A";
+      
+      for (const name of Object.keys(networks)) {
+        for (const net of networks[name]) {
+          if (net.mac && net.mac !== "00:00:00:00:00:00" && !net.internal) {
+            macAddress = net.mac;
+            if (net.family === 'IPv4') {
+              localIp = net.address;
+            }
+            break;
+          }
+        }
+        if (macAddress !== "N/A") break;
+      }
+
+      return {
+        motherboardSerial: "N/A",
+        cpuSignature: os.cpus()[0]?.model || "N/A",
+        diskSerial: "N/A",
+        macAddress: macAddress,
+        localIp: localIp,
+        platform: os.platform(),
+        arch: os.arch(),
+        hostname: os.hostname(),
+      };
     }
   }
 
@@ -334,17 +410,36 @@ class ActivationService {
           throw new Error(`Maximum activations reached (${license.max_activations})`);
         }
 
-        // 5. Buat aktivasi baru
+        // 5. Buat aktivasi baru dengan hardware info detail
         const hardwareIdBuffer = Buffer.from(requestData.device_fingerprint, "hex");
+        
+        // Get detailed hardware info
+        const hardwareInfo = await this.getDetailedHardwareInfo();
+        
+        // Get public IP (optional, may fail)
+        let publicIp = "N/A";
+        try {
+          const axios = (await import('axios')).default;
+          const response = await axios.get("https://api.ipify.org?format=json", {
+            timeout: 3000
+          });
+          publicIp = response.data.ip;
+        } catch (error) {
+          console.warn("Could not get public IP:", error.message);
+        }
+
         await connection.execute(
           `INSERT INTO activations 
-                     (license_id, hardware_id, motherboard_serial, mac_address, is_active) 
-                     VALUES (?, ?, ?, ?, 1)`,
+                     (license_id, hardware_id, motherboard_serial, mac_address, disk_serial, public_ip, local_ip, is_active) 
+                     VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
           [
             license.id,
             hardwareIdBuffer,
-            requestData.device_name || "Unknown",
-            requestData.device_fingerprint.substring(0, 17), // Use part of fingerprint as MAC
+            hardwareInfo.motherboardSerial,
+            hardwareInfo.macAddress,
+            hardwareInfo.diskSerial,
+            publicIp,
+            hardwareInfo.localIp,
           ]
         );
       }
@@ -1046,9 +1141,42 @@ class ActivationService {
           const [existingActivations] = await connection.execute("SELECT * FROM activations WHERE license_id = ? AND hardware_id = ?", [licenseId, hardwareIdBuffer]);
 
           if (existingActivations.length > 0) {
-            // Reactivate existing record
-            await connection.execute("UPDATE activations SET is_active = 1, updated_at = NOW() WHERE id = ?", [existingActivations[0].id]);
-            console.log("✅ Reactivated existing license record");
+            // Reactivate existing record and update hardware info
+            console.log("🔍 Updating hardware info for existing activation...");
+            const hardwareInfo = await this.getDetailedHardwareInfo();
+            
+            // Get public IP (optional, may fail)
+            let publicIp = "N/A";
+            try {
+              const axios = (await import('axios')).default;
+              const response = await axios.get("https://api.ipify.org?format=json", {
+                timeout: 3000
+              });
+              publicIp = response.data.ip;
+            } catch (error) {
+              console.warn("⚠️ Could not get public IP:", error.message);
+            }
+
+            await connection.execute(`
+              UPDATE activations 
+              SET 
+                is_active = 1, 
+                motherboard_serial = ?,
+                mac_address = ?,
+                disk_serial = ?,
+                public_ip = ?,
+                local_ip = ?,
+                updated_at = NOW() 
+              WHERE id = ?
+            `, [
+              hardwareInfo.motherboardSerial,
+              hardwareInfo.macAddress,
+              hardwareInfo.diskSerial,
+              publicIp,
+              hardwareInfo.localIp,
+              existingActivations[0].id
+            ]);
+            console.log("✅ Reactivated existing license record with updated hardware info");
           } else {
             // Check activation limits
             const [activeCount] = await connection.execute("SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = 1", [licenseId]);
@@ -1060,14 +1188,38 @@ class ActivationService {
               throw new Error(`Maximum activations reached (${licenseInfo[0].max_activations})`);
             }
 
-            // Create new activation
+            // Create new activation with detailed hardware info
+            console.log("🔍 Gathering detailed hardware info for new activation...");
+            const hardwareInfo = await this.getDetailedHardwareInfo();
+            
+            // Get public IP (optional, may fail)
+            let publicIp = "N/A";
+            try {
+              const axios = (await import('axios')).default;
+              const response = await axios.get("https://api.ipify.org?format=json", {
+                timeout: 3000
+              });
+              publicIp = response.data.ip;
+              console.log("✅ Public IP obtained:", publicIp);
+            } catch (error) {
+              console.warn("⚠️ Could not get public IP:", error.message);
+            }
+
             await connection.execute(
               `INSERT INTO activations 
-                             (license_id, hardware_id, motherboard_serial, mac_address, is_active) 
-                             VALUES (?, ?, ?, ?, 1)`,
-              [licenseId, hardwareIdBuffer, os.hostname() || "Unknown", deviceFingerprint.substring(0, 17)]
+                             (license_id, hardware_id, motherboard_serial, mac_address, disk_serial, public_ip, local_ip, is_active) 
+                             VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+              [
+                licenseId, 
+                hardwareIdBuffer, 
+                hardwareInfo.motherboardSerial,
+                hardwareInfo.macAddress,
+                hardwareInfo.diskSerial,
+                publicIp,
+                hardwareInfo.localIp
+              ]
             );
-            console.log("✅ Created new license activation");
+            console.log("✅ Created new license activation with detailed hardware info");
           }
 
           // Check and update license status from inactive to active if needed

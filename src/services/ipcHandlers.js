@@ -1,5 +1,7 @@
 import { ipcMain } from "electron";
 import * as satellite from "satellite.js";
+import si from "systeminformation";
+import axios from "axios";
 import {
     getSingleSatellitePosition,
     getAllSatellitesPosition,
@@ -355,6 +357,66 @@ export const registerIpcHandlers = () => {
                 success: false,
                 error: error.message || "Activation failed",
                 code: "ACTIVATION_ERROR",
+            };
+        }
+    });
+
+    // ========================================
+    // HARDWARE INFO HANDLER
+    // ========================================
+    ipcMain.handle("get-hardware-info", async () => {
+        try {
+            // Fungsi untuk mendapatkan public IP
+            const getPublicIp = async () => {
+                try {
+                    const response = await axios.get("https://api.ipify.org?format=json", {
+                        timeout: 5000 // 5 second timeout
+                    });
+                    return response.data.ip;
+                } catch (error) {
+                    console.warn("Failed to get public IP:", error.message);
+                    return "N/A";
+                }
+            };
+
+            console.log("🔍 Gathering hardware information...");
+
+            // Panggil semua promise secara bersamaan untuk efisiensi
+            const [
+                publicIp,
+                boardData,
+                cpuData,
+                diskData,
+                netData, // Objek ini sudah berisi IP lokal dan MAC address
+            ] = await Promise.all([
+                getPublicIp(),
+                si.baseboard(),
+                si.cpu(),
+                si.diskLayout(),
+                si.networkInterfaces("default"),
+            ]);
+
+            const hardwareInfo = {
+                publicIp: publicIp,
+                localIp: netData.ip4 || "N/A", // IP lokal
+                motherboardSerial: boardData.serial || "N/A",
+                cpuSignature: cpuData.signature || "N/A",
+                diskSerial: diskData.length > 0 ? (diskData[0].serialNum || "N/A") : "N/A",
+                macAddress: netData.mac || "N/A",
+            };
+
+            console.log("✅ Hardware information gathered successfully");
+            return hardwareInfo;
+        } catch (error) {
+            console.error("❌ Failed to gather hardware info:", error);
+            return { 
+                error: error.message,
+                publicIp: "N/A",
+                localIp: "N/A",
+                motherboardSerial: "N/A",
+                cpuSignature: "N/A",
+                diskSerial: "N/A",
+                macAddress: "N/A"
             };
         }
     });

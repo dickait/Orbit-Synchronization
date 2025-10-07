@@ -63,4 +63,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     verifyLicense: () => ipcRenderer.invoke("verifyLicense"),
     getLicenseInfo: () => ipcRenderer.invoke("getLicenseInfo"),
     deactivateLicense: () => ipcRenderer.invoke("deactivateLicense"),
+
+    // Hardware Information
+    getHardwareInfo: () => ipcRenderer.invoke("get-hardware-info"),
 });
