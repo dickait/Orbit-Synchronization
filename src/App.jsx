@@ -502,43 +502,164 @@ function App() {
         }
     };
 
+    // State untuk menyimpan azimuth terakhir yang dikirim (untuk azimuth continuation)
+    // Fitur ini mencegah antenna berputar 350° ketika satelit melewati 0°/360° boundary
+    // Contoh: satelit dari AZ300° → AZ10°, akan dikirim AZ370° agar antenna lanjut putar
+    const lastSentAzimuthRef = useRef(null);
+
+    // Fungsi untuk menghitung azimuth continuation yang efisien
+    const calculateEfficientAzimuth = (currentAz, lastAz) => {
+        if (lastAz === null) {
+            console.log(`🎯 [AZ-CALC] First azimuth: ${currentAz}°`);
+            return currentAz;
+        }
+
+        // Jika perbedaan lebih dari 180°, kemungkinan melewati 0°/360°
+        const normalizedLast = lastAz % 360;
+        const diff = currentAz - normalizedLast;
+
+        console.log(
+            `🎯 [AZ-CALC] Current: ${currentAz}°, Last: ${lastAz}° (norm: ${normalizedLast}°), Diff: ${diff}°`
+        );
+
+        if (diff < -180) {
+            // Satelit bergerak dari 359° ke 1°, lanjutkan ke 361° dst
+            const efficient = lastAz + (360 + diff);
+            console.log("🌅 [BOUNDARY-CROSSING] EAST CROSSING DETECTED!");
+            console.log(
+                `   Pattern: ${normalizedLast}° → ${currentAz}° (satellite moving West to East)`
+            );
+            console.log(`   Without continuation: antenna would rotate ${360 + diff}° backwards`);
+            console.log(`   With continuation: antenna continues ${360 + diff}° forward`);
+            console.log(
+                `   Efficient command: AZ${efficient}° (saves ~${360 - Math.abs(diff)}° rotation)`
+            );
+            return efficient;
+        } else if (diff > 180) {
+            // Satelit bergerak dari 1° ke 359°, mundur ke -1° dst
+            const efficient = lastAz - (360 - diff);
+            console.log("🌇 [BOUNDARY-CROSSING] WEST CROSSING DETECTED!");
+            console.log(
+                `   Pattern: ${normalizedLast}° → ${currentAz}° (satellite moving East to West)`
+            );
+            console.log(`   Without continuation: antenna would rotate ${360 - diff}° forwards`);
+            console.log(`   With continuation: antenna continues ${360 - diff}° backwards`);
+            console.log(
+                `   Efficient command: AZ${efficient}° (saves ~${360 - Math.abs(diff)}° rotation)`
+            );
+            return efficient;
+        } else {
+            // Gerakan normal, gunakan azimuth aktual
+            console.log(`➡️ [AZ-CALC] Normal movement: ${currentAz}°`);
+            return currentAz;
+        }
+    };
+
+    // Fungsi untuk reset azimuth tracking (untuk manual control)
+    const resetAzimuthTracking = () => {
+        const previousValue = lastSentAzimuthRef.current;
+        lastSentAzimuthRef.current = null;
+        console.log("=".repeat(80));
+        console.log("🔄 [AZIMUTH-RESET] Manual azimuth tracking reset");
+        console.log(`   Previous tracking value: ${previousValue}°`);
+        console.log(`   Continuation logic: DISABLED`);
+        console.log(`   Next command will use direct azimuth values`);
+        console.log("=".repeat(80));
+        setNotification("Azimuth tracking reset successfully!");
+        setTimeout(() => setNotification(null), 3000);
+    };
+
     const sendCommandAuto = async () => {
         if (!isConnected || trackingMode !== "auto") return;
-        console.log("📡 [AUTO] Checking isInRange:", isInRange);
         if (!isInRange) {
-            console.log("🚫 [AUTO] Command not sent: Out of range");
             return;
         }
         if (!satellitePositionRef.current) return;
 
-        const azimuth = Math.round(satellitePositionRef.current.azimuth);
+        const rawAzimuth = Math.round(satellitePositionRef.current.azimuth);
         const elevation = Math.round(satellitePositionRef.current.elevation);
 
         if (elevation < 0 || elevation > 90) return;
 
-        const command = `AZ${azimuth}EL${elevation}`;
+        // Hitung azimuth yang efisien berdasarkan posisi terakhir
+        const efficientAzimuth = calculateEfficientAzimuth(rawAzimuth, lastSentAzimuthRef.current);
+
+        // Print detailed command info to terminal
+        console.log("─".repeat(60));
+        console.log(`🚀 [AUTO-COMMAND] Satellite: ${selectedSatellite}`);
+        console.log(`   Observer: ${selectedObserver}`);
+        console.log(`   Raw Position: AZ ${rawAzimuth}° EL ${elevation}°`);
+        console.log(`   Command Sent: AZ${efficientAzimuth}EL${elevation}`);
+        if (efficientAzimuth !== rawAzimuth) {
+            console.log(`   � CONTINUATION APPLIED: ${rawAzimuth}° → ${efficientAzimuth}°`);
+            console.log(
+                `   ✅ Rotation saved: ${Math.abs(rawAzimuth - (efficientAzimuth % 360))}°`
+            );
+        } else {
+            console.log(`   ➡️ Direct azimuth used (no continuation needed)`);
+        }
+        console.log(`   Time: ${new Date().toISOString().split("T")[1].split(".")[0]} UTC`);
+
+        // Simpan azimuth yang akan dikirim
+        lastSentAzimuthRef.current = efficientAzimuth;
+
+        const command = `AZ${efficientAzimuth}EL${elevation}`;
         try {
-            console.log("🚀 [AUTO] Sending Command:", command);
             await window.electronAPI.sendCommand(command);
+            console.log(`   Status: ✅ Command sent successfully`);
+            console.log("─".repeat(60));
         } catch (error) {
+            console.log(`   Status: ❌ Command failed: ${error.message}`);
+            console.log("─".repeat(60));
             setErrorMessage(`Error sending auto command: ${error.message}`);
         }
     };
 
     const sendCommandManual = async () => {
         if (!isConnected || trackingMode !== "manual") return;
-        console.log("📡 [MANUAL] Sending manual command...");
-        const azimuth = Math.round(manualAzimuth);
+
+        const rawAzimuth = Math.round(manualAzimuth);
         const elevation = Math.round(manualElevation);
 
         if (elevation < 0 || elevation > 90) return;
 
-        const command = `AZ${azimuth}EL${elevation}`;
+        // Untuk manual mode, gunakan azimuth langsung atau efficient jika ada riwayat
+        let finalAzimuth = rawAzimuth;
+        let continuationApplied = false;
+
+        if (lastSentAzimuthRef.current !== null) {
+            // Jika perbedaan sangat besar (>180°), mungkin user ingin continuation
+            const diff = Math.abs(rawAzimuth - (lastSentAzimuthRef.current % 360));
+            if (diff > 180) {
+                finalAzimuth = calculateEfficientAzimuth(rawAzimuth, lastSentAzimuthRef.current);
+                continuationApplied = true;
+            }
+        }
+
+        // Print detailed manual command info to terminal
+        console.log("=".repeat(60));
+        console.log(`🎮 [MANUAL-COMMAND] User Input`);
+        console.log(`   Input Values: AZ ${rawAzimuth}° EL ${elevation}°`);
+        console.log(`   Command Sent: AZ${finalAzimuth}EL${elevation}`);
+        if (continuationApplied) {
+            console.log(`   🔄 CONTINUATION APPLIED: ${rawAzimuth}° → ${finalAzimuth}°`);
+            console.log(`   ✅ Efficient routing activated`);
+        } else {
+            console.log(`   ➡️ Direct values used`);
+        }
+        console.log(`   Time: ${new Date().toISOString().split("T")[1].split(".")[0]} UTC`);
+
+        lastSentAzimuthRef.current = finalAzimuth;
+
+        const command = `AZ${finalAzimuth}EL${elevation}`;
         try {
-            console.log("🚀 [MANUAL] Sending Command:", command);
             await window.electronAPI.sendCommand(command);
-            setCommandSent(`✅ AZ${azimuth} EL${elevation} C2`);
+            console.log(`   Status: ✅ Manual command sent successfully`);
+            console.log("=".repeat(60));
+            setCommandSent(`✅ AZ${finalAzimuth} EL${elevation} C2`);
         } catch (error) {
+            console.log(`   Status: ❌ Manual command failed: ${error.message}`);
+            console.log("=".repeat(60));
             setCommandSent("❌ Error sending command");
             setErrorMessage(`Error sending manual command: ${error.message}`);
         }
@@ -564,6 +685,18 @@ function App() {
         inRangeCountRef.current = 0;
         losCountRef.current = 0;
         preLosCountRef.current = 0;
+
+        // Reset azimuth tracking saat ganti satelit atau observer
+        const previousAz = lastSentAzimuthRef.current;
+        lastSentAzimuthRef.current = null;
+
+        if (previousAz !== null) {
+            console.log("🔄 [TRACKING-RESET] Context changed");
+            console.log(`   Satellite: ${selectedSatellite || "None"}`);
+            console.log(`   Observer: ${selectedObserver || "None"}`);
+            console.log(`   Previous AZ tracking: ${previousAz}° → RESET`);
+            console.log(`   Reason: Satellite/Observer/Pass changed`);
+        }
     }, [selectedSatellite, selectedObserver, nextPass]);
 
     const formatTimeForTTS = (diffMs) => {
@@ -675,12 +808,23 @@ function App() {
 
     useEffect(() => {
         const initializeApp = async () => {
+            console.log("=".repeat(80));
+            console.log("🚀 [ORSYNC-STARTUP] Initializing OrSync Application");
+            console.log(`   Version: OrSync v25.0.0`);
+            console.log(`   Features: Azimuth Continuation ENABLED`);
+            console.log(`   Startup Time: ${new Date().toISOString()}`);
+            console.log("=".repeat(80));
+
             setIsLoading(true);
             await window.electronAPI.initializeTLESources();
             await fetchSerialPorts();
             await loadTLESources();
             await loadObservers();
             setIsLoading(false);
+
+            console.log("✅ [ORSYNC-STARTUP] Application initialization complete");
+            console.log("   Ready for satellite tracking operations");
+            console.log("=".repeat(80));
         };
         initializeApp();
     }, []);
@@ -734,9 +878,11 @@ function App() {
 
     useEffect(() => {
         if (trackingMode === "auto") {
-            console.log(
-                "🔄 Switching from MANUAL to AUTO: Resetting manual azimuth and elevation to 0."
-            );
+            console.log("─".repeat(80));
+            console.log("🤖 [MODE-CHANGE] Switching to AUTOMATIC tracking");
+            console.log(`   Satellite: ${selectedSatellite || "Not selected"}`);
+            console.log(`   Observer: ${selectedObserver || "Not selected"}`);
+            console.log("   Manual controls reset to 0°");
             setManualAzimuth(0);
             setManualElevation(0);
             setCommandSent("N/A");
@@ -767,6 +913,13 @@ function App() {
                     setPreparedPass(false);
                     setPreparedAzimuth("N/A");
                     setPreparedElevation("N/A");
+                    // Reset azimuth tracking saat satelit out of range
+                    const prevAz = lastSentAzimuthRef.current;
+                    lastSentAzimuthRef.current = null;
+                    if (prevAz !== null) {
+                        console.log("🔄 [TRACKING-RESET] Satellite out of range");
+                        console.log(`   Previous AZ tracking: ${prevAz}° → RESET`);
+                    }
                 }
             }
 
@@ -774,12 +927,23 @@ function App() {
                 const elevation = satellitePositionRef.current.elevation;
                 setIsInRange(elevation > 0);
             }
+            console.log("─".repeat(80));
         } else if (trackingMode === "manual") {
-            console.log("🛑 Switching to MANUAL mode: Stopping auto tracking.");
+            console.log("─".repeat(80));
+            console.log("🎮 [MODE-CHANGE] Switching to MANUAL control");
+            console.log("   Auto tracking stopped");
+            console.log("   User has full antenna control");
             setPreparedPass(false);
             setPreparedAzimuth("N/A");
             setPreparedElevation("N/A");
             setNextPass(null);
+            // Reset azimuth tracking saat switch ke manual mode
+            const prevAz = lastSentAzimuthRef.current;
+            lastSentAzimuthRef.current = null;
+            if (prevAz !== null) {
+                console.log("🔄 [TRACKING-RESET] Switched to manual mode");
+                console.log(`   Previous AZ tracking: ${prevAz}° → RESET`);
+            }
         }
     }, [trackingMode]);
 
@@ -805,7 +969,11 @@ function App() {
             window.electronAPI
                 .sendCommand("AZ0EL0")
                 .then(() => {
-                    console.log("📡 Antenna parked at AZ: 0 EL: 0");
+                    console.log("🅿️ [PARKING] Antenna parked at AZ: 0 EL: 0");
+                    // Reset azimuth tracking saat parking
+                    const prevAz = lastSentAzimuthRef.current;
+                    lastSentAzimuthRef.current = 0;
+                    console.log(`   AZ tracking updated: ${prevAz}° → 0° (parked position)`);
                 })
                 .catch((error) => {
                     setErrorMessage(`⚠️ Error parking antenna: ${error.message}`);
@@ -854,20 +1022,38 @@ function App() {
             ) {
                 const { riseAz, riseEl } = closestPass;
                 console.log(closestPass);
-                const command = `AZ${Math.round(riseAz)}EL${Math.round(riseEl)}`;
+
+                // Hitung azimuth yang efisien untuk preparation
+                const efficientPrepAz = calculateEfficientAzimuth(
+                    Math.round(riseAz),
+                    lastSentAzimuthRef.current
+                );
+                const command = `AZ${efficientPrepAz}EL${Math.round(riseEl)}`;
 
                 window.electronAPI
                     .sendCommand(command)
                     .then(() => {
+                        console.log("🎯 [PRE-POSITIONING] Antenna prepared for next pass");
+                        console.log(`   Satellite: ${selectedSatellite}`);
                         console.log(
-                            "📡 Antenna prepared for next pass at AZ:",
-                            riseAz,
-                            " EL:",
-                            riseEl
+                            `   Raw AOS Position: AZ ${Math.round(riseAz)}° EL ${Math.round(
+                                riseEl
+                            )}°`
                         );
+                        console.log(`   Command Sent: AZ${efficientPrepAz}EL${Math.round(riseEl)}`);
+                        if (efficientPrepAz !== Math.round(riseAz)) {
+                            console.log(
+                                `   🔄 CONTINUATION APPLIED: ${Math.round(
+                                    riseAz
+                                )}° → ${efficientPrepAz}°`
+                            );
+                        }
+                        console.log(`   Time to AOS: ${formatTimeDifference(aosDiff)}`);
+
                         setPreparedPass(true);
-                        setPreparedAzimuth(Math.round(riseAz));
+                        setPreparedAzimuth(efficientPrepAz);
                         setPreparedElevation(Math.round(riseEl));
+                        lastSentAzimuthRef.current = efficientPrepAz;
                     })
                     .catch((error) => {
                         setErrorMessage(`⚠️ Error preparing antenna: ${error.message}`);
@@ -898,11 +1084,42 @@ function App() {
     // useEffect untuk memantau posisi satelit dan memperbarui orbit path
     useEffect(() => {
         let isUpdatingTLE = false; // Prevent overlapping TLE updates
+        let lastStatusLogTime = 0;
 
         const interval = setInterval(() => {
             const now = new Date();
             setCurrentTime(formatUTC(now));
             fetchSatellitePositionForObserver();
+
+            // Log status summary every minute
+            if (now.getTime() - lastStatusLogTime >= 60000) {
+                const currentPos = satellitePositionRef.current;
+                console.log("📊 [STATUS] OrSync tracking summary");
+                console.log(`   Time: ${formatUTC(now)}`);
+                console.log(`   Satellite: ${selectedSatellite || "None"}`);
+                console.log(`   Observer: ${selectedObserver || "None"}`);
+                console.log(`   Mode: ${trackingMode.toUpperCase()}`);
+                console.log(`   Connection: ${isConnected ? "✅ Connected" : "❌ Disconnected"}`);
+                if (currentPos) {
+                    console.log(
+                        `   Current Position: AZ ${Math.round(currentPos.azimuth)}° EL ${Math.round(
+                            currentPos.elevation
+                        )}°`
+                    );
+                    console.log(`   In Range: ${isInRange ? "✅ YES" : "❌ NO"}`);
+                }
+                console.log(
+                    `   AZ Tracking: ${
+                        lastSentAzimuthRef.current !== null
+                            ? lastSentAzimuthRef.current + "°"
+                            : "Not set"
+                    }`
+                );
+                if (nextPass) {
+                    console.log(`   Next Pass: ${timeToAOS} to AOS`);
+                }
+                lastStatusLogTime = now.getTime();
+            }
 
             // Periksa apakah orbit path perlu diperbarui
             if (checkOrbitPathCompletion()) {
@@ -949,11 +1166,14 @@ function App() {
         }, 1000);
 
         const handleSerialData = (data) => {
-            console.log("📡 Received Serial Data:", data);
+            console.log("📡 [SERIAL-DATA] Received from antenna controller");
+            console.log(`   Raw data: ${JSON.stringify(data)}`);
             if (data.azimuth !== undefined) {
+                console.log(`   Current Azimuth: ${data.azimuth}°`);
                 setCurrentAzimuth(data.azimuth);
             }
             if (data.elevation !== undefined) {
+                console.log(`   Current Elevation: ${data.elevation}°`);
                 setCurrentElevation(data.elevation);
             }
         };
@@ -980,7 +1200,7 @@ function App() {
 
     const handleLicenseVerified = (licenseData, isLimited = false) => {
         console.log("📥 handleLicenseVerified called with:", { licenseData, isLimited });
-        
+
         if (isLimited) {
             console.log("🔒 App running in limited mode");
             setLicenseInfo(null); // No license info = limited mode
@@ -988,7 +1208,7 @@ function App() {
             console.log("✅ License verified, setting full mode with data:", licenseData);
             setLicenseInfo(licenseData); // Has license info = full mode
         }
-        
+
         console.log("🔄 License state updated, licenseInfo:", isLimited ? null : licenseData);
     };
 
@@ -1080,7 +1300,7 @@ function App() {
                         <button
                             onClick={resetWorldWind}
                             className="absolute bottom-4 left-16 bg-blue-500 hover:bg-blue-700 text-white text-xl font-bold py-1 px-2 rounded shadow-lg z-50"
-                            title="Reset WorldWind Map"
+                            title="Reset Map"
                         >
                             🔁
                         </button>
@@ -1184,6 +1404,7 @@ function App() {
                         baudRate={baudRate} // Oper baudRate ke NavBar
                         setBaudRate={setBaudRate} // Oper setBaudRate ke NavBar
                         licenseInfo={licenseInfo} // Oper licenseInfo ke NavBar
+                        resetAzimuthTracking={resetAzimuthTracking} // Oper resetAzimuthTracking ke NavBar
                     />
                 </div>
             </div>

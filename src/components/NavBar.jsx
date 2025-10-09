@@ -74,6 +74,7 @@ const NavBar = ({
     baudRate,
     setBaudRate,
     licenseInfo,
+    resetAzimuthTracking,
 }) => {
     const [showTabs, setShowTabs] = useState(false);
     const [showLicenseActivation, setShowLicenseActivation] = useState(false);
@@ -158,6 +159,7 @@ const NavBar = ({
                             setCommandSent={setCommandSent}
                             baudRate={baudRate}
                             setBaudRate={setBaudRate}
+                            resetAzimuthTracking={resetAzimuthTracking}
                         />
                     </div>
 

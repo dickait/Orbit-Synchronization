@@ -62,7 +62,7 @@ const TopNavBar = ({
             setShowLicensePopup(true);
             return;
         }
-        
+
         if (!selectedTLESource) {
             setLocalErrorMessage("Please select a TLE source to update.");
             return;
@@ -268,7 +268,7 @@ const TopNavBar = ({
                                 disabled={isRefreshing || isConnecting}
                                 title="Refresh Ports"
                             >
-                                🔄
+                                ⟳
                             </button>
                             <button
                                 className={`btn btn-xs text-white ${
@@ -400,19 +400,23 @@ const TopNavBar = ({
                     <div className="flex gap-x-1 justify-start items-center">
                         <button
                             className={`btn btn-xs text-white ${
-                                !licenseInfo 
-                                    ? "bg-gray-400 hover:bg-gray-500" 
+                                !licenseInfo
+                                    ? "bg-gray-400 hover:bg-gray-500"
                                     : "bg-blue-500 hover:bg-blue-600"
                             }`}
                             onClick={handleUpdateTLE}
                             disabled={isUpdating}
                             title={
-                                !licenseInfo 
-                                    ? "Update TLE - License Required (Click for details)" 
+                                !licenseInfo
+                                    ? "Update TLE - License Required (Click for details)"
                                     : "Update TLE"
                             }
                         >
-                            {!licenseInfo ? "🔒 Update TLE" : isUpdating ? "Updating..." : "🔄 Update TLE"}
+                            {!licenseInfo
+                                ? "🔒 Update TLE"
+                                : isUpdating
+                                ? "Updating..."
+                                : "🔄 Update TLE"}
                         </button>
                         <select
                             className={`select select-xs text-white w-50 ${
