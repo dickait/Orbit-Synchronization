@@ -49,7 +49,7 @@ class ActivationService {
             database: {
                 host: config.database?.host || process.env.DB_HOST || "10.35.0.103",
                 port: config.database?.port || process.env.DB_PORT || 3306,
-                user: config.database?.user || process.env.DB_USER || "root",
+                user: config.database?.user || process.env.DB_USER || "orsync_admin",
                 password: config.database?.password || process.env.DB_PASSWORD || "semangka",
                 database: config.database?.database || process.env.DB_NAME || "license_app",
                 connectTimeout: config.database?.connectTimeout || 10000,
