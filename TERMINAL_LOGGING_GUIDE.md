@@ -3,7 +3,9 @@
 ## Console Log Categories
 
 ### 🚀 [ORSYNC-STARTUP] - Application Initialization
+
 Logs aplikasi startup dan feature enablement
+
 ```
 🚀 [ORSYNC-STARTUP] Initializing OrSync Application
    Version: OrSync v25.0.0
@@ -12,9 +14,11 @@ Logs aplikasi startup dan feature enablement
 ```
 
 ### 📊 [STATUS] - Periodic Status Summary (Every Minute)
+
 Status lengkap tracking setiap menit
+
 ```
-📊 [STATUS] OrSync tracking summary  
+📊 [STATUS] OrSync tracking summary
    Time: 2024-10-09 10:31:45 UTC
    Satellite: LAPAN-A2
    Observer: Rancabungur, Bogor
@@ -27,23 +31,29 @@ Status lengkap tracking setiap menit
 ```
 
 ### 🎯 [AZ-CALC] - Azimuth Calculation Process
+
 Detail perhitungan azimuth continuation
+
 ```
 🎯 [AZ-CALC] Current: 10°, Last: 359° (norm: 359°), Diff: -349°
 ```
 
 ### 🌅 [BOUNDARY-CROSSING] - Crossing Detection (CRITICAL)
+
 Ketika satelit melewati 0°/360° boundary
+
 ```
 🌅 [BOUNDARY-CROSSING] EAST CROSSING DETECTED!
    Pattern: 359° → 10° (satellite moving West to East)
-   Without continuation: antenna would rotate 349° backwards  
+   Without continuation: antenna would rotate 349° backwards
    With continuation: antenna continues 11° forward
    Efficient command: AZ370° (saves ~349° rotation)
 ```
 
 ### 🚀 [AUTO-COMMAND] - Automatic Commands
+
 Command tracking otomatis dengan detail lengkap
+
 ```
 ────────────────────────────────────────────────────────────────
 🚀 [AUTO-COMMAND] Satellite: LAPAN-A2
@@ -58,7 +68,9 @@ Command tracking otomatis dengan detail lengkap
 ```
 
 ### 🎮 [MANUAL-COMMAND] - Manual Commands
+
 Command manual dari user input
+
 ```
 ============================================================
 🎮 [MANUAL-COMMAND] User Input
@@ -72,7 +84,9 @@ Command manual dari user input
 ```
 
 ### 🤖 [MODE-CHANGE] - Tracking Mode Changes
+
 Perubahan mode tracking
+
 ```
 ────────────────────────────────────────────────────────────────────────────────
 🤖 [MODE-CHANGE] Switching to AUTOMATIC tracking
@@ -83,7 +97,9 @@ Perubahan mode tracking
 ```
 
 ### 🎯 [PRE-POSITIONING] - Pass Preparation
+
 Persiapan antenna sebelum pass (5 menit sebelum AOS)
+
 ```
 🎯 [PRE-POSITIONING] Antenna prepared for next pass
    Satellite: LAPAN-A2
@@ -93,17 +109,21 @@ Persiapan antenna sebelum pass (5 menit sebelum AOS)
 ```
 
 ### 🔄 [TRACKING-RESET] - Reset Events
+
 Ketika tracking di-reset karena berbagai kondisi
+
 ```
 🔄 [TRACKING-RESET] Context changed
    Satellite: LAPAN-A2
-   Observer: Rancabungur, Bogor  
+   Observer: Rancabungur, Bogor
    Previous AZ tracking: 370° → RESET
    Reason: Satellite/Observer/Pass changed
 ```
 
 ### 🔄 [AZIMUTH-RESET] - Manual Reset
+
 Reset manual oleh user via tombol "Reset AZ"
+
 ```
 ================================================================================
 🔄 [AZIMUTH-RESET] Manual azimuth tracking reset
@@ -114,14 +134,18 @@ Reset manual oleh user via tombol "Reset AZ"
 ```
 
 ### 🅿️ [PARKING] - Antenna Parking
+
 Ketika antenna dipark ke posisi 0°/0°
+
 ```
 🅿️ [PARKING] Antenna parked at AZ: 0 EL: 0
    AZ tracking updated: 370° → 0° (parked position)
 ```
 
 ### 📡 [SERIAL-DATA] - Serial Communication
+
 Data yang diterima dari antenna controller
+
 ```
 📡 [SERIAL-DATA] Received from antenna controller
    Raw data: {"azimuth":45,"elevation":30}
@@ -132,6 +156,7 @@ Data yang diterima dari antenna controller
 ## Monitoring Tips
 
 ### For Real-time Tracking:
+
 ```bash
 # Filter untuk boundary crossing detection
 grep "BOUNDARY-CROSSING" console.log
@@ -144,6 +169,7 @@ grep -E "(AUTO-COMMAND|MANUAL-COMMAND)" console.log
 ```
 
 ### For Troubleshooting:
+
 ```bash
 # Filter reset events
 grep "TRACKING-RESET\|AZIMUTH-RESET" console.log
@@ -158,21 +184,24 @@ grep "STATUS" console.log
 ### Key Patterns to Watch:
 
 1. **East Crossing (Normal for LAPAN-A2 Rancabungur):**
-   - Look for: `🌅 [BOUNDARY-CROSSING] EAST CROSSING DETECTED!`
-   - Expected: AZ values >360° in commands
-   - Benefit: Major rotation savings (300°+)
+
+    - Look for: `🌅 [BOUNDARY-CROSSING] EAST CROSSING DETECTED!`
+    - Expected: AZ values >360° in commands
+    - Benefit: Major rotation savings (300°+)
 
 2. **Successful Continuation:**
-   - Look for: `🔄 CONTINUATION APPLIED: X° → Y°`
-   - Look for: `✅ Rotation saved: Z°`
+
+    - Look for: `🔄 CONTINUATION APPLIED: X° → Y°`
+    - Look for: `✅ Rotation saved: Z°`
 
 3. **Reset Conditions:**
-   - Look for: `🔄 [TRACKING-RESET]` entries
-   - Common reasons: Sat change, out of range, mode switch
+
+    - Look for: `🔄 [TRACKING-RESET]` entries
+    - Common reasons: Sat change, out of range, mode switch
 
 4. **Manual Override:**
-   - Look for: `🔄 [AZIMUTH-RESET] Manual azimuth tracking reset`
-   - Indicates user forced reset via button
+    - Look for: `🔄 [AZIMUTH-RESET] Manual azimuth tracking reset`
+    - Indicates user forced reset via button
 
 ## Example LAPAN-A2 Pass Sequence:
 
