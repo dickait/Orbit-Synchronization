@@ -253,7 +253,7 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
 
     const handleActivationSuccess = async (data) => {
         console.log("🎉 License activation success, data received:", data);
-        
+
         setShowActivation(false);
         setLicenseStatus("activated");
         setLicenseInfo(data);
@@ -269,7 +269,7 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                 onLicenseVerified(data, false); // full mode
             }, 100);
         }
-        
+
         console.log("✅ License activation success handling completed");
     };
 
@@ -445,7 +445,23 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                         </div>
 
                         <div className="flex flex-col gap-3">
-                            {canReactivate && (
+                            {/* If expired, allow user to open the activation form or continue in limited mode */}
+                            {licenseStatus === "expired" && (
+                                <>
+                                    <button className="btn btn-primary" onClick={handleReactivate}>
+                                        Open Activation Form
+                                    </button>
+
+                                    <button
+                                        className="btn btn-ghost btn-sm"
+                                        onClick={handleSkipActivation}
+                                    >
+                                        Continue in Limited Mode
+                                    </button>
+                                </>
+                            )}
+
+                            {canReactivate && licenseStatus !== "expired" && (
                                 <button className="btn btn-primary" onClick={handleReactivate}>
                                     Reactivate License
                                 </button>
@@ -455,7 +471,7 @@ const LicenseManager = ({ children, onLicenseVerified }) => {
                                 Retry Verification
                             </button>
 
-                            {canSkip && (
+                            {canSkip && licenseStatus !== "expired" && (
                                 <button
                                     className="btn btn-ghost btn-sm"
                                     onClick={handleSkipActivation}

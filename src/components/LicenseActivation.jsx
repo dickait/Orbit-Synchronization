@@ -299,6 +299,26 @@ const LicenseActivation = ({ onActivationSuccess, onSkip = null }) => {
                                                                 licenses
                                                             </li>
                                                         </ul>
+                                                        {/* Action buttons inside the expired-info box */}
+                                                        <div className="mt-3 flex flex-wrap gap-2">
+                                                            <button
+                                                                className="btn btn-sm btn-primary"
+                                                                onClick={handleActivation}
+                                                                disabled={isActivating}
+                                                            >
+                                                                Activate Now
+                                                            </button>
+
+                                                            {onSkip && (
+                                                                <button
+                                                                    className="btn btn-sm btn-ghost"
+                                                                    onClick={onSkip}
+                                                                    disabled={isActivating}
+                                                                >
+                                                                    Continue in Limited Mode
+                                                                </button>
+                                                            )}
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </div>
