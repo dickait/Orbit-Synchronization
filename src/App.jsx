@@ -68,6 +68,7 @@ function App() {
     // Refs for azimuth wrap-around logic
     const previousAzimuthRef = useRef(null);
     const azimuthOffsetRef = useRef(0);
+    const nextPassRef = useRef(null);
 
     // Tambahkan state untuk toggle tab
     const [showTabs, setShowTabs] = useState(false);
@@ -480,6 +481,10 @@ function App() {
         }
     };
 
+    useEffect(() => {
+        nextPassRef.current = nextPass;
+    }, [nextPass]);
+
     const fetchSerialPorts = async () => {
         try {
             const availablePorts = await window.electronAPI.getSerialPorts();
@@ -514,7 +519,21 @@ function App() {
             const delta = rawAzimuth - previousAzimuthRef.current;
             if (delta < -180) {
                 // Crossing North clockwise (e.g. 359 -> 1)
-                azimuthOffsetRef.current += 360;
+                let shouldExtend = true;
+                const currentPass = nextPassRef.current;
+                // Fox Delta rotor supports up to 450°.
+                // If the pass ends (LOS) at azimuth > 90°, then 360 + LOS > 450°, which is out of range.
+                // In that case, we should NOT extend and let it wrap normally (0-360).
+                if (currentPass && currentPass.setAz > 90) {
+                    shouldExtend = false;
+                    console.log(
+                        `🚫 [AUTO] LOS Azimuth ${currentPass.setAz}° > 90°. Avoiding 360+ extension.`
+                    );
+                }
+
+                if (shouldExtend) {
+                    azimuthOffsetRef.current += 360;
+                }
             } else if (delta > 180) {
                 // Crossing North counter-clockwise (e.g. 1 -> 359)
                 azimuthOffsetRef.current -= 360;
