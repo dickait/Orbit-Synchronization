@@ -909,58 +909,73 @@ function App() {
         }
     }, [trackingMode, preparedPass, isConnected, preparedAzimuth, preparedElevation]);
 
-    // useEffect untuk memantau posisi satelit dan memperbarui orbit path
+    // useEffect untuk memantau posisi satelit dan memperbarui orbit path menggunakan requestAnimationFrame
     useEffect(() => {
         let isUpdatingTLE = false; // Prevent overlapping TLE updates
+        let animationId = null;
+        let lastUpdateTime = Date.now();
+        const updateInterval = 1000; // Update setiap 1 detik
 
-        const interval = setInterval(() => {
+        const updateSatellitePosition = () => {
             const now = new Date();
+            const currentTime = Date.now();
+
+            // Update current time display
             setCurrentTime(formatUTC(now));
-            fetchSatellitePositionForObserver();
 
-            // Periksa apakah orbit path perlu diperbarui
-            if (checkOrbitPathCompletion()) {
-                console.log("Satellite has passed the last orbit point. Refreshing orbit path...");
-                updateOrbitPath();
-            }
+            // Update satellite position jika sudah lewat updateInterval
+            if (currentTime - lastUpdateTime >= updateInterval) {
+                lastUpdateTime = currentTime;
+                
+                fetchSatellitePositionForObserver();
 
-            // Check for 00:00:00 UTC to update TLE
-            const utcHours = now.getUTCHours();
-            const utcMinutes = now.getUTCMinutes();
-            const utcSeconds = now.getUTCSeconds();
-            const isMidnightUTC = utcHours === 0 && utcMinutes === 0 && utcSeconds < 1; // 1-second tolerance
-            const oneDayInMs = 24 * 60 * 60 * 1000;
-            const lastUpdate = lastTLEUpdateRef.current ? new Date(lastTLEUpdateRef.current) : null;
-            const isDayPassed = !lastUpdate || now - lastUpdate >= oneDayInMs;
-
-            if (isMidnightUTC && isDayPassed && selectedTLESource && !isUpdatingTLE) {
-                isUpdatingTLE = true;
-                console.log("🕛 Auto-updating TLE at 00:00:00 UTC");
-                handleUpdateTLE()
-                    .then(() => {
-                        lastTLEUpdateRef.current = now.toISOString();
-                        setNotification("TLE auto-updated successfully!");
-                        setTimeout(() => setNotification(null), 3000);
-                    })
-                    .catch((error) => {
-                        console.error("Error during auto TLE update:", error);
-                        setNotification(`Failed to auto-update TLE: ${error.message}`);
-                        setTimeout(() => setNotification(null), 3000);
-                    })
-                    .finally(() => {
-                        isUpdatingTLE = false;
-                    });
-            }
-
-            if (isConnected) {
-                if (trackingMode === "auto" && isInRange) {
-                    sendCommandAuto();
+                // Periksa apakah orbit path perlu diperbarui
+                if (checkOrbitPathCompletion()) {
+                    console.log("Satellite has passed the last orbit point. Refreshing orbit path...");
+                    updateOrbitPath();
                 }
-                window.electronAPI.sendCommand("C2").catch((error) => {
-                    setErrorMessage(`⚠️ Error requesting actual data: ${error.message}`);
-                });
+
+                // Check for 00:00:00 UTC to update TLE
+                const utcHours = now.getUTCHours();
+                const utcMinutes = now.getUTCMinutes();
+                const utcSeconds = now.getUTCSeconds();
+                const isMidnightUTC = utcHours === 0 && utcMinutes === 0 && utcSeconds < 1; // 1-second tolerance
+                const oneDayInMs = 24 * 60 * 60 * 1000;
+                const lastUpdate = lastTLEUpdateRef.current ? new Date(lastTLEUpdateRef.current) : null;
+                const isDayPassed = !lastUpdate || now - lastUpdate >= oneDayInMs;
+
+                if (isMidnightUTC && isDayPassed && selectedTLESource && !isUpdatingTLE) {
+                    isUpdatingTLE = true;
+                    console.log("🕛 Auto-updating TLE at 00:00:00 UTC");
+                    handleUpdateTLE()
+                        .then(() => {
+                            lastTLEUpdateRef.current = now.toISOString();
+                            setNotification("TLE auto-updated successfully!");
+                            setTimeout(() => setNotification(null), 3000);
+                        })
+                        .catch((error) => {
+                            console.error("Error during auto TLE update:", error);
+                            setNotification(`Failed to auto-update TLE: ${error.message}`);
+                            setTimeout(() => setNotification(null), 3000);
+                        })
+                        .finally(() => {
+                            isUpdatingTLE = false;
+                        });
+                }
+
+                if (isConnected) {
+                    if (trackingMode === "auto" && isInRange) {
+                        sendCommandAuto();
+                    }
+                    window.electronAPI.sendCommand("C2").catch((error) => {
+                        setErrorMessage(`⚠️ Error requesting actual data: ${error.message}`);
+                    });
+                }
             }
-        }, 1000);
+
+            // Request next frame
+            animationId = requestAnimationFrame(updateSatellitePosition);
+        };
 
         const handleSerialData = (data) => {
             console.log("📡 Received Serial Data:", data);
@@ -976,8 +991,13 @@ function App() {
             window.electronAPI.onSerialData(handleSerialData);
         }
 
+        // Start animation loop
+        updateSatellitePosition();
+
         return () => {
-            clearInterval(interval);
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
             if (isConnected) {
                 window.electronAPI.removeSerialDataListener();
             }

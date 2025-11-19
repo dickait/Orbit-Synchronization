@@ -66,7 +66,7 @@ const NavBar = ({
     setManualElevation,
     handleUpdateTLE,
     setNotification,
-    epochTLEDate,
+    setEpochTLEDate,
     azimuthOffset, // Receive azimuthOffset
     fetchSatellitePositionForObserver,
     fetchSatellitePassesForObserver,
