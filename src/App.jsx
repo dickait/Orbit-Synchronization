@@ -926,12 +926,14 @@ function App() {
             // Update satellite position jika sudah lewat updateInterval
             if (currentTime - lastUpdateTime >= updateInterval) {
                 lastUpdateTime = currentTime;
-                
+
                 fetchSatellitePositionForObserver();
 
                 // Periksa apakah orbit path perlu diperbarui
                 if (checkOrbitPathCompletion()) {
-                    console.log("Satellite has passed the last orbit point. Refreshing orbit path...");
+                    console.log(
+                        "Satellite has passed the last orbit point. Refreshing orbit path..."
+                    );
                     updateOrbitPath();
                 }
 
@@ -941,7 +943,9 @@ function App() {
                 const utcSeconds = now.getUTCSeconds();
                 const isMidnightUTC = utcHours === 0 && utcMinutes === 0 && utcSeconds < 1; // 1-second tolerance
                 const oneDayInMs = 24 * 60 * 60 * 1000;
-                const lastUpdate = lastTLEUpdateRef.current ? new Date(lastTLEUpdateRef.current) : null;
+                const lastUpdate = lastTLEUpdateRef.current
+                    ? new Date(lastTLEUpdateRef.current)
+                    : null;
                 const isDayPassed = !lastUpdate || now - lastUpdate >= oneDayInMs;
 
                 if (isMidnightUTC && isDayPassed && selectedTLESource && !isUpdatingTLE) {
