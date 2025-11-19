@@ -65,6 +65,10 @@ function App() {
   const worldWindRef = useRef(null);
   const [lastActivity, setLastActivity] = useState(Date.now());
 
+  // Refs for azimuth wrap-around logic
+  const previousAzimuthRef = useRef(null);
+  const azimuthOffsetRef = useRef(0);
+
   // Tambahkan state untuk toggle tab
   const [showTabs, setShowTabs] = useState(false);
 
@@ -455,16 +459,34 @@ function App() {
     console.log("📡 [AUTO] Checking isInRange:", isInRange);
     if (!isInRange) {
       console.log("🚫 [AUTO] Command not sent: Out of range");
+      // Reset wrap-around logic when out of range
+      previousAzimuthRef.current = null;
+      azimuthOffsetRef.current = 0;
       return;
     }
     if (!satellitePositionRef.current) return;
 
-    const azimuth = Math.round(satellitePositionRef.current.azimuth);
+    const rawAzimuth = satellitePositionRef.current.azimuth;
     const elevation = Math.round(satellitePositionRef.current.elevation);
 
     if (elevation < 0 || elevation > 90) return;
 
-    const command = `AZ${azimuth}EL${elevation}`;
+    // Azimuth wrap-around logic
+    if (previousAzimuthRef.current !== null) {
+      const delta = rawAzimuth - previousAzimuthRef.current;
+      if (delta < -180) {
+        // Crossing North clockwise (e.g. 359 -> 1)
+        azimuthOffsetRef.current += 360;
+      } else if (delta > 180) {
+        // Crossing North counter-clockwise (e.g. 1 -> 359)
+        azimuthOffsetRef.current -= 360;
+      }
+    }
+    previousAzimuthRef.current = rawAzimuth;
+
+    const finalAzimuth = Math.round(rawAzimuth + azimuthOffsetRef.current);
+
+    const command = `AZ${finalAzimuth}EL${elevation}`;
     try {
       console.log("🚀 [AUTO] Sending Command:", command);
       await window.electronAPI.sendCommand(command);
@@ -711,6 +733,9 @@ function App() {
       setPreparedAzimuth("N/A");
       setPreparedElevation("N/A");
       setNextPass(null);
+      // Reset wrap-around logic
+      previousAzimuthRef.current = null;
+      azimuthOffsetRef.current = 0;
     }
   }, [trackingMode]);
 
@@ -722,6 +747,9 @@ function App() {
         setPreparedAzimuth(0);
         setPreparedElevation(0);
       }
+      // Reset wrap-around logic
+      previousAzimuthRef.current = null;
+      azimuthOffsetRef.current = 0;
     } else {
       console.log("✅ Satellite is in range.");
     }
@@ -1015,6 +1043,7 @@ function App() {
           loadSatellitesFromSource={loadSatellitesFromSource}
           notification={notification}
           epochTLEDate={epochTLEDate}
+          azimuthOffset={azimuthOffsetRef.current}
           ports={ports}
           setPorts={setPorts}
           selectedPortRef={selectedPortRef}

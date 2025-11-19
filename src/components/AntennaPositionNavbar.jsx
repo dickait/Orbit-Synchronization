@@ -14,27 +14,57 @@ const AntennaPositionNavbar = ({
   preparedElevation,
   isInRange,
   commandSent, // Status command dari parent
+  azimuthOffset = 0,
 }) => {
   // Actual values
-  const actualAzimuth = isNaN(currentAzimuth) ? "N/A" : `${currentAzimuth}°`;
+  let actualAzimuth = "N/A";
+  if (!isNaN(currentAzimuth)) {
+    const rawAz = parseFloat(currentAzimuth);
+    const extendedAz = rawAz + azimuthOffset;
+    const normalizedAz = ((rawAz % 360) + 360) % 360;
+    if (azimuthOffset !== 0) {
+      actualAzimuth = `${extendedAz.toFixed(0)}° (${normalizedAz.toFixed(0)}°)`;
+    } else {
+      actualAzimuth = `${extendedAz.toFixed(0)}°`;
+    }
+  }
   const actualElevation = isNaN(currentElevation) ? "N/A" : `${currentElevation}°`;
 
   // Compute target Azimuth
-  let targetAzimuth;
+  let targetAzimuth = "N/A";
+  let targetAzValue = 0;
+  let hasTarget = false;
+
   if (isConnected) {
     if (trackingMode === "manual") {
-      targetAzimuth = `${manualAzimuth.toFixed(0)}°`;
+      targetAzValue = manualAzimuth;
+      hasTarget = true;
     } else if (!isInRange) {
-      targetAzimuth = preparedPass && !isNaN(preparedAzimuth) ? `${Math.round(preparedAzimuth)}°` : "0°";
+      if (preparedPass && !isNaN(preparedAzimuth)) {
+        targetAzValue = preparedAzimuth;
+        hasTarget = true;
+      }
     } else if (preparedPass || (satellitePositionRef.current && satellitePositionRef.current.elevation <= 0)) {
-      targetAzimuth = !isNaN(preparedAzimuth) ? `${Math.round(preparedAzimuth)}°` : "0°";
-    } else if (!isNaN(satellitePositionRef.current?.azimuth)) {
-      targetAzimuth = `${Math.round(satellitePositionRef.current.azimuth)}°`;
+      if (!isNaN(preparedAzimuth)) {
+        targetAzValue = preparedAzimuth;
+        hasTarget = true;
+      }
+    } else if (satellitePositionRef.current && !isNaN(satellitePositionRef.current.azimuth)) {
+      targetAzValue = satellitePositionRef.current.azimuth;
+      hasTarget = true;
+    }
+
+    if (hasTarget) {
+      const extendedAz = targetAzValue + azimuthOffset;
+      const normalizedAz = ((targetAzValue % 360) + 360) % 360;
+      if (azimuthOffset !== 0) {
+        targetAzimuth = `${Math.round(extendedAz)}° (${Math.round(normalizedAz)}°)`;
+      } else {
+        targetAzimuth = `${Math.round(extendedAz)}°`;
+      }
     } else {
       targetAzimuth = "0°";
     }
-  } else {
-    targetAzimuth = "N/A";
   }
 
   // Compute target Elevation
@@ -61,25 +91,8 @@ const AntennaPositionNavbar = ({
     if (trackingMode === "manual") {
       commandDisplay = commandSent;
     } else {
-      const azValue = !isNaN(
-        isInRange
-          ? preparedPass || (satellitePositionRef.current && satellitePositionRef.current.elevation <= 0)
-            ? preparedAzimuth
-            : satellitePositionRef.current?.azimuth
-          : preparedPass
-          ? preparedAzimuth
-          : 0
-      )
-        ? Math.round(
-            isInRange
-              ? preparedPass || (satellitePositionRef.current && satellitePositionRef.current.elevation <= 0)
-                ? preparedAzimuth
-                : satellitePositionRef.current?.azimuth
-              : preparedPass
-              ? preparedAzimuth
-              : 0
-          )
-        : "0";
+      const azValue = hasTarget ? Math.round(targetAzValue + azimuthOffset) : 0;
+      
       const elValue = !isNaN(
         isInRange
           ? preparedPass || (satellitePositionRef.current && satellitePositionRef.current.elevation <= 0)

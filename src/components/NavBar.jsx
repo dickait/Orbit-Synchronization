@@ -66,7 +66,8 @@ const NavBar = ({
     setManualElevation,
     handleUpdateTLE,
     setNotification,
-    setEpochTLEDate,
+    epochTLEDate,
+    azimuthOffset, // Receive azimuthOffset
     fetchSatellitePositionForObserver,
     fetchSatellitePassesForObserver,
     setTleUpdateTrigger,
@@ -93,6 +94,7 @@ const NavBar = ({
                             preparedElevation={preparedElevation}
                             isInRange={isInRange}
                             commandSent={commandSent}
+                            azimuthOffset={azimuthOffset}
                         />
                     </div>
                     <div className="flex justify-center w-4/12">
