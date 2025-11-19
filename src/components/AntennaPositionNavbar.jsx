@@ -20,7 +20,8 @@ const AntennaPositionNavbar = ({
     let actualAzimuth = "N/A";
     if (!isNaN(currentAzimuth)) {
         const rawAz = parseFloat(currentAzimuth);
-        const extendedAz = rawAz + azimuthOffset;
+        // Don't add azimuthOffset to rawAz because the device reports absolute azimuth (e.g. 366)
+        const extendedAz = rawAz;
         const normalizedAz = ((rawAz % 360) + 360) % 360;
         if (azimuthOffset !== 0) {
             actualAzimuth = `${extendedAz.toFixed(0)}° (${normalizedAz.toFixed(0)}°)`;
@@ -61,7 +62,7 @@ const AntennaPositionNavbar = ({
             const extendedAz = targetAzValue + azimuthOffset;
             const normalizedAz = ((targetAzValue % 360) + 360) % 360;
             if (azimuthOffset !== 0) {
-                targetAzimuth = `${Math.round(extendedAz)}° (${Math.round(normalizedAz)}°)`;
+                targetAzimuth = `${Math.round(normalizedAz)}° (${Math.round(extendedAz)}°)`;
             } else {
                 targetAzimuth = `${Math.round(extendedAz)}°`;
             }
