@@ -1,6 +1,3 @@
-// AntennaPositionNavbar.jsx
-import React from "react";
-
 const AntennaPositionNavbar = ({
     currentAzimuth,
     currentElevation,

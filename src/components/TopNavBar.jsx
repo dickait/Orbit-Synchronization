@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 
 const TopNavBar = ({
     currentTime,
@@ -175,6 +175,17 @@ const TopNavBar = ({
         setLocalErrorMessage("");
     };
 
+    const formatLatLon = (value) => {
+        const str = String(value);
+        const decimalPart = str.split(".")[1];
+
+        if (decimalPart && decimalPart.length > 2) {
+            return `${Number(value).toFixed(2)}..`;
+        }
+
+        return Number(value).toFixed(2);
+    };
+
     return (
         <div
             className="navbar fixed top-0 w-full bg-base-200 shadow-md z-40 h-[67px]"
@@ -247,7 +258,7 @@ const TopNavBar = ({
                                 disabled={isRefreshing || isConnecting}
                                 title="Refresh Ports"
                             >
-                                🔄
+                                ⟳
                             </button>
                             <button
                                 className={`btn btn-xs text-white ${
@@ -334,11 +345,13 @@ const TopNavBar = ({
                                 <option value="" disabled>
                                     Select an observer
                                 </option>
+
                                 {observers && observers.length > 0 ? (
                                     observers.map((observer) => (
                                         <option key={observer.name} value={observer.name}>
-                                            {observer.name} ({observer.latitude},{" "}
-                                            {observer.longitude}, {observer.altitude} m)
+                                            {observer.name} ({formatLatLon(observer.latitude)},{" "}
+                                            {formatLatLon(observer.longitude)}, {observer.altitude}{" "}
+                                            m)
                                         </option>
                                     ))
                                 ) : (

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import AntennaPositionNavbar from "./AntennaPositionNavbar";
 import SatelliteInfoNavbar from "./SatelliteInfoNavbar";
 import SatelliteNextPassesNavbar from "./SatelliteNextPassesNavbar";
@@ -6,6 +6,7 @@ import ObserverManager from "./ObserverManager";
 import SatelliteManager from "./SatelliteManager";
 import AntennaManager from "./AntennaManager";
 import OrSyncIcon from "../assets/orsync-icon.png";
+import { versionHistory } from "../config/versionHistory.js";
 
 const NavBar = ({
     currentAzimuth,
@@ -296,26 +297,25 @@ const NavBar = ({
 
                             <div className="space-y-2 border-l border-gray-200 pl-4">
                                 <h5 className="font-semibold mt-2">Version History</h5>
+
                                 <div className="text-xs space-y-2 max-h-35 overflow-y-auto pr-2">
-                                    <div>
-                                        <p className="font-medium sticky top-0 bg-white py-1 z-10">
-                                            v25.0.0 (Current)
-                                        </p>
-                                        <ul className="list-disc pl-4 space-y-1 mt-1">
-                                            <li>Initial public release</li>
-                                            <li>Basic tracking functionality</li>
-                                            <li>Observer, satellite, and antenna management</li>
-                                            <li>TLE age warning</li>
-                                            <li>Update TLE from source automatically</li>
-                                            <li>Find satellite pass for observer</li>
-                                            <li>Audio alert for Pre-pass, AOS, and LOS</li>
-                                            <li>Move antenna for Pre-pass before AOS</li>
-                                            <li>
-                                                Move antenna to a specific azimuth/elevation
-                                                manually
-                                            </li>
-                                        </ul>
-                                    </div>
+                                    {versionHistory.map((item) => (
+                                        <div key={item.version}>
+                                            <p
+                                                className={`font-medium sticky top-0 bg-white py-1 z-10 ${
+                                                    item.current ? "text-blue-600" : ""
+                                                }`}
+                                            >
+                                                {item.version} {item.current && "(Current)"}
+                                            </p>
+
+                                            <ul className="list-disc pl-4 space-y-1 mt-1">
+                                                {item.changes.map((log, index) => (
+                                                    <li key={index}>{log}</li>
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </div>
