@@ -15,6 +15,8 @@
     "@serialport/bindings-cpp": "^13.0.1",
     "autoprefixer": "^10.4.21",
     "daisyui": "^5.0.9",
+    "dotenv": "^16.4.5",
+    "mysql2": "^3.15.1",
     "postcss": "^8.5.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

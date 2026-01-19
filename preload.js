@@ -53,4 +53,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
     sendCommand: (command) => ipcRenderer.invoke("sendCommand", command),
     onSerialData: (callback) => ipcRenderer.on("serial-data", (event, data) => callback(data)),
     removeSerialDataListener: () => ipcRenderer.removeAllListeners("serial-data"),
+
+    // License Activation
+    getDeviceFingerprint: () => ipcRenderer.invoke("getDeviceFingerprint"),
+    isLicenseActivated: () => ipcRenderer.invoke("isLicenseActivated"),
+    activateLicense: (licenseKey) => ipcRenderer.invoke("activateLicense", licenseKey),
+    verifyLicense: () => ipcRenderer.invoke("verifyLicense"),
+    getLicenseInfo: () => ipcRenderer.invoke("getLicenseInfo"),
+    deactivateLicense: () => ipcRenderer.invoke("deactivateLicense"),
+    checkLicenseStatus: (licenseKey) => ipcRenderer.invoke("checkLicenseStatus", licenseKey),
+    smartActivateLicense: (licenseKey) => ipcRenderer.invoke("smartActivateLicense", licenseKey),
 });

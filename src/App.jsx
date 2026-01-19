@@ -3,6 +3,7 @@ import NavBar from "./components/NavBar";
 import TabsSidebar from "./components/TabSideBar";
 import TopNavBar from "./components/TopNavBar";
 import WorldWindSetup from "./components/WorldWindSetup";
+import LicenseManager from "./components/LicenseManager";
 
 function App() {
     // State untuk UI
