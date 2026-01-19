@@ -256,6 +256,75 @@ class ActivationService {
   }
 
   /**
+   * Validate if license is allowed for current product
+   */
+  validateProductCompat(licenseProductName) {
+    const currentAppName = this.config.appName; // e.g., "OrSync"
+
+    // Check if license product matches current app
+    // License like "OrSync: Tracking" should only work with OrSync app
+    if (licenseProductName && typeof licenseProductName === "string") {
+      const licenseAppName = licenseProductName.split(":")[0].trim(); // Extract "OrSync" from "OrSync: Tracking"
+
+      if (licenseAppName !== currentAppName) {
+        return {
+          valid: false,
+          error: `This license is for '${licenseAppName}' application, but current app is '${currentAppName}'. This license cannot be used in the current application.`,
+          code: "PRODUCT_MISMATCH",
+        };
+      }
+    }
+
+    return { valid: true };
+  }
+
+  /**
+   * Check if activation limit has been reached
+   */
+  async checkActivationLimit(licenseId, maxActivations) {
+    const connection = await mysql.createConnection(this.config.database);
+
+    try {
+      const [activeCount] = await connection.execute(
+        "SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = 1",
+        [licenseId]
+      );
+
+      const currentCount = activeCount[0].count;
+
+      if (currentCount >= maxActivations) {
+        return {
+          canActivate: false,
+          warning: true,
+          message: `Activation limit reached (${currentCount}/${maxActivations}). Cannot activate on more devices.`,
+          code: "ACTIVATION_LIMIT_REACHED",
+          currentCount,
+          maxActivations,
+        };
+      } else if (currentCount === maxActivations - 1) {
+        // Last slot available
+        return {
+          canActivate: true,
+          warning: true,
+          message: `Warning: This is the last activation slot available (${currentCount + 1}/${maxActivations}).`,
+          code: "LAST_SLOT",
+          currentCount,
+          maxActivations,
+        };
+      }
+
+      return {
+        canActivate: true,
+        warning: false,
+        currentCount,
+        maxActivations,
+      };
+    } finally {
+      await connection.end();
+    }
+  }
+
+  /**
    * ========================================
    * ACTIVATION PROCESS
    * ========================================
@@ -1181,6 +1250,19 @@ class ActivationService {
         };
       }
 
+      // Step 1B: Validate product compatibility
+      const productCheck = this.validateProductCompat(statusCheck.data?.product_name);
+      if (!productCheck.valid) {
+        console.warn("❌ Product compatibility check failed:", productCheck.error);
+        return {
+          success: false,
+          error: productCheck.error,
+          code: productCheck.code,
+          status: "product_mismatch",
+          data: null,
+        };
+      }
+
       if (statusCheck.status === "already_active") {
         // License already active on this device, just load it
         const activationData = {
@@ -1262,8 +1344,21 @@ class ActivationService {
             // Get max_activations from license data
             const [licenseInfo] = await connection.execute("SELECT max_activations FROM licenses WHERE id = ?", [licenseId]);
 
-            if (activeCount[0].count >= licenseInfo[0].max_activations) {
-              throw new Error(`Maximum activations reached (${licenseInfo[0].max_activations})`);
+            const currentActivations = activeCount[0].count;
+            const maxActivations = licenseInfo[0].max_activations;
+
+            console.log(`DEBUG: Checking activation limit - Current: ${currentActivations}/${maxActivations}`);
+
+            if (currentActivations >= maxActivations) {
+              console.error(`❌ ACTIVATION LIMIT REACHED! ${currentActivations}/${maxActivations} slots used`);
+              throw new Error(
+                `⛔ Activation limit reached!\n\nThis license has reached its maximum activation limit (${currentActivations}/${maxActivations} devices).\n\nYou cannot activate this license on more devices. Please contact support if you need to increase the activation limit.`
+              );
+            }
+
+            // Warn if only 1 slot left
+            if (currentActivations === maxActivations - 1) {
+              console.warn(`⚠️  WARNING: Last activation slot available! (${currentActivations + 1}/${maxActivations})`);
             }
 
             // Create new activation with detailed hardware info
