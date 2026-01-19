@@ -285,10 +285,7 @@ class ActivationService {
     const connection = await mysql.createConnection(this.config.database);
 
     try {
-      const [activeCount] = await connection.execute(
-        "SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = 1",
-        [licenseId]
-      );
+      const [activeCount] = await connection.execute("SELECT COUNT(*) as count FROM activations WHERE license_id = ? AND is_active = 1", [licenseId]);
 
       const currentCount = activeCount[0].count;
 
@@ -1352,7 +1349,7 @@ class ActivationService {
             if (currentActivations >= maxActivations) {
               console.error(`❌ ACTIVATION LIMIT REACHED! ${currentActivations}/${maxActivations} slots used`);
               throw new Error(
-                `⛔ Activation limit reached!\n\nThis license has reached its maximum activation limit (${currentActivations}/${maxActivations} devices).\n\nYou cannot activate this license on more devices. Please contact support if you need to increase the activation limit.`
+                `⛔ Activation limit reached!\n\nThis license has reached its maximum activation limit (${currentActivations}/${maxActivations} devices).\n\nYou cannot activate this license on more devices. Please contact support if you need to increase the activation limit.`,
               );
             }
 
