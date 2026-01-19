@@ -275,9 +275,13 @@ export const registerIpcHandlers = () => {
   // Check license status before activation
   ipcMain.handle("checkLicenseStatus", async (event, licenseKey) => {
     try {
-      return await activationService.checkLicenseStatus(licenseKey);
+      console.log("📱 IPC: Checking license status for:", licenseKey);
+      const result = await activationService.checkLicenseStatus(licenseKey);
+      console.log("📱 IPC: License status result:", { valid: result.valid, status: result.status, code: result.code });
+      return result;
     } catch (error) {
-      console.error("License status check failed:", error);
+      console.error("❌ IPC: License status check failed:", error.message);
+      console.error("Stack trace:", error.stack);
       return {
         valid: false,
         status: "error",
@@ -290,9 +294,13 @@ export const registerIpcHandlers = () => {
   // Smart activate license with status validation
   ipcMain.handle("smartActivateLicense", async (event, licenseKey) => {
     try {
-      return await activationService.smartActivateLicense(licenseKey);
+      console.log("📱 IPC: Starting smartActivateLicense for:", licenseKey);
+      const result = await activationService.smartActivateLicense(licenseKey);
+      console.log("📱 IPC: smartActivateLicense result:", result);
+      return result;
     } catch (error) {
-      console.error("Smart license activation failed:", error);
+      console.error("❌ IPC: Smart license activation failed:", error.message);
+      console.error("Stack trace:", error.stack);
       return {
         success: false,
         error: error.message || "Activation failed",

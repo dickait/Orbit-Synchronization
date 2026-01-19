@@ -154,19 +154,42 @@ class ActivationService {
             const si = (await import("systeminformation")).default;
 
             console.log("≡ƒöì Gathering detailed hardware information...");
+            const startTime = Date.now();
 
-            // Gather hardware information
-            const [boardData, cpuData, diskData, netData, osData] = await Promise.all([
-                si.baseboard(),
-                si.cpu(),
-                si.diskLayout(),
-                si.networkInterfaces("default"),
-                si.osInfo(),
-            ]);
+            // Gather hardware information dengan timing untuk setiap step
+            console.log("  ⏱️ [1/4] Fetching motherboard info...");
+            const t1 = Date.now();
+            const boardData = await si.baseboard();
+            console.log(`  ✓ Motherboard info fetched in ${Date.now() - t1}ms`);
+
+            console.log("  ⏱️ [2/4] Fetching disk info...");
+            const t2 = Date.now();
+            const diskData = await si.diskLayout();
+            console.log(`  ✓ Disk info fetched in ${Date.now() - t2}ms`);
+
+            console.log("  ⏱️ [3/4] Fetching network info...");
+            const t3 = Date.now();
+            const netData = await si.networkInterfaces("default");
+            console.log(`  ✓ Network info fetched in ${Date.now() - t3}ms`);
+
+            console.log("  ⏱️ [4/4] Fetching OS info...");
+            const t4 = Date.now();
+            const osData = await si.osInfo();
+            console.log(`  ✓ OS info fetched in ${Date.now() - t4}ms`);
+
+            // CPU info is skipped due to performance issues (takes 3+ seconds)
+            // Using fallback CPU signature from available data
+            let cpuSignature = "N/A";
+            try {
+                const cpuCount = osData.cores || 1;
+                cpuSignature = `${cpuCount}-core`;
+            } catch (e) {
+                cpuSignature = "Unknown";
+            }
 
             const hardwareInfo = {
                 motherboardSerial: boardData.serial || "N/A",
-                cpuSignature: cpuData.signature || cpuData.model || "N/A",
+                cpuSignature: cpuSignature,
                 diskSerial: diskData.length > 0 ? diskData[0].serialNum || "N/A" : "N/A",
                 macAddress: netData.mac || "N/A",
                 localIp: netData.ip4 || "N/A",
@@ -175,7 +198,8 @@ class ActivationService {
                 hostname: osData.hostname || os.hostname(),
             };
 
-            console.log("Γ£à Detailed hardware information gathered");
+            const totalTime = Date.now() - startTime;
+            console.log(`Γ£à Detailed hardware information gathered in ${totalTime}ms total`);
             return hardwareInfo;
         } catch (error) {
             console.warn("ΓÜá∩╕Å Failed to get detailed hardware info, using fallback:", error.message);
@@ -1230,9 +1254,12 @@ class ActivationService {
                 const connection = await mysql.createConnection(this.config.database);
 
                 try {
+                    console.log("DEBUG: Starting transaction for license activation");
                     await connection.beginTransaction();
+                    console.log("DEBUG: Transaction started successfully");
 
                     const licenseId = statusCheck.data.license_id;
+                    console.log("DEBUG: License ID from status check:", licenseId);
                     const hardwareIdBuffer = Buffer.from(deviceFingerprint, "hex");
 
                     // Check if activation record already exists but inactive
@@ -1309,17 +1336,30 @@ class ActivationService {
                         // Get public IP (optional, may fail)
                         let publicIp = "N/A";
                         try {
+                            console.log("  ⏱️ Fetching public IP...");
+                            const ipStartTime = Date.now();
                             const axios = (await import("axios")).default;
                             const response = await axios.get("https://api.ipify.org?format=json", {
                                 timeout: 3000,
                             });
                             publicIp = response.data.ip;
-                            console.log("Γ£à Public IP obtained:", publicIp);
+                            const ipTime = Date.now() - ipStartTime;
+                            console.log(`  ✓ Public IP obtained in ${ipTime}ms:`, publicIp);
                         } catch (error) {
-                            console.warn("ΓÜá∩╕Å Could not get public IP:", error.message);
+                            console.warn("  ⚠️ Could not get public IP (timeout/error):", error.message);
                         }
 
-                        await connection.execute(
+                        console.log("DEBUG: About to INSERT with data:", {
+                            license_id: licenseId,
+                            hardware_id: hardwareIdBuffer.toString("hex"),
+                            motherboard_serial: hardwareInfo.motherboardSerial,
+                            mac_address: hardwareInfo.macAddress,
+                            disk_serial: hardwareInfo.diskSerial,
+                            public_ip: publicIp,
+                            local_ip: hardwareInfo.localIp,
+                        });
+
+                        const insertResult = await connection.execute(
                             `INSERT INTO activations 
                              (license_id, hardware_id, motherboard_serial, mac_address, disk_serial, public_ip, local_ip, is_active) 
                              VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
@@ -1334,7 +1374,8 @@ class ActivationService {
                             ]
                         );
                         console.log(
-                            "Γ£à Created new license activation with detailed hardware info"
+                            "SUCCESS: Created new license activation with result:",
+                            insertResult
                         );
                     }
 
@@ -1354,7 +1395,9 @@ class ActivationService {
                         );
                     }
 
+                    console.log("DEBUG: About to commit transaction");
                     await connection.commit();
+                    console.log("SUCCESS: Transaction committed successfully");
 
                     // Save activation data locally
                     const activationData = {
@@ -1378,6 +1421,8 @@ class ActivationService {
                         code: "ACTIVATION_SUCCESS",
                     };
                 } catch (error) {
+                    console.error("ERROR in transaction - rolling back. Error:", error.message);
+                    console.error("Full error:", error);
                     await connection.rollback();
                     throw error;
                 } finally {

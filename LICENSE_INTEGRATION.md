@@ -9,6 +9,7 @@ Fitur aktivasi lisensi telah berhasil diekstrak dari branch `license_feature` da
 ### 1. **Komponen React** (`src/components/`)
 
 #### `LicenseActivation.jsx`
+
 - Dialog untuk aktivasi lisensi baru
 - Input format lisensi otomatis (XXXX-XXXX-XXXX-XXXX)
 - Menampilkan device fingerprint untuk verifikasi
@@ -16,6 +17,7 @@ Fitur aktivasi lisensi telah berhasil diekstrak dari branch `license_feature` da
 - Dukungan offline dan koneksi internet
 
 #### `LicenseManager.jsx`
+
 - Wrapper component untuk mengontrol akses aplikasi
 - Verifikasi lisensi pada startup
 - Periodic background license checks (30 detik)
@@ -23,6 +25,7 @@ Fitur aktivasi lisensi telah berhasil diekstrak dari branch `license_feature` da
 - Automatic reactivation ketika lisensi kembali valid
 
 #### `LicenseRestrictedPopup.jsx`
+
 - Popup untuk menampilkan fitur yang terbatas
 - Quick link ke aktivasi lisensi
 - Hanya tampil di limited mode
@@ -30,7 +33,9 @@ Fitur aktivasi lisensi telah berhasil diekstrak dari branch `license_feature` da
 ### 2. **Services** (`src/services/`)
 
 #### `activationService.js`
+
 Service Node.js untuk mengelola siklus hidup lisensi:
+
 - **Hardware Fingerprinting**: Unique identifier berdasarkan hardware sistem
 - **Database Integration**: Koneksi MySQL untuk verifikasi dan aktivasi
 - **License Verification**: Pemeriksaan validitas dan status lisensi
@@ -38,18 +43,19 @@ Service Node.js untuk mengelola siklus hidup lisensi:
 - **Offline Support**: Cache lokal untuk offline usage
 
 **Fitur Utama:**
+
 ```javascript
 // Check license status sebelum aktivasi
-await activationService.checkLicenseStatus(licenseKey)
+await activationService.checkLicenseStatus(licenseKey);
 
 // Smart activate dengan validasi
-await activationService.smartActivateLicense(licenseKey)
+await activationService.smartActivateLicense(licenseKey);
 
 // Verify lisensi
-await activationService.verifyLicense()
+await activationService.verifyLicense();
 
 // Get device fingerprint
-await activationService.getDeviceFingerprint()
+await activationService.getDeviceFingerprint();
 ```
 
 ### 3. **IPC Handlers** (`src/services/ipcHandlers.js`)
@@ -70,6 +76,7 @@ ipcMain.handle("deactivateLicense", ...)
 ### 4. **Utilities** (`src/utils/`)
 
 #### `errorSanitizer.js`
+
 - Membersihkan error messages dari informasi sensitif
 - Mengubah error teknis menjadi user-friendly messages
 - Kategorisasi error dengan suggestions
@@ -80,15 +87,17 @@ ipcMain.handle("deactivateLicense", ...)
 ### Perubahan File
 
 1. **`preload.js`** - Expose license API ke renderer:
+
 ```javascript
-window.electronAPI.getDeviceFingerprint()
-window.electronAPI.isLicenseActivated()
-window.electronAPI.verifyLicense()
-window.electronAPI.checkLicenseStatus(key)
-window.electronAPI.smartActivateLicense(key)
+window.electronAPI.getDeviceFingerprint();
+window.electronAPI.isLicenseActivated();
+window.electronAPI.verifyLicense();
+window.electronAPI.checkLicenseStatus(key);
+window.electronAPI.smartActivateLicense(key);
 ```
 
 2. **`renderer.jsx`** - Wrap App dengan LicenseManager:
+
 ```jsx
 <LicenseManager>
   <App />
@@ -96,13 +105,15 @@ window.electronAPI.smartActivateLicense(key)
 ```
 
 3. **`ipcHandlers.js`** - Tambah import dan handlers:
+
 ```javascript
-import { ActivationService } from "./activationService.js"
+import { ActivationService } from "./activationService.js";
 // Initialize service
-const activationService = new ActivationService()
+const activationService = new ActivationService();
 ```
 
 4. **`package.json`** - Tambah dependencies:
+
 ```json
 {
   "mysql2": "^3.15.1",
@@ -178,6 +189,7 @@ CREATE TABLE activations (
 ## 🔐 Flow Aktivasi Lisensi
 
 ### 1. **Startup Check**
+
 ```
 App Start
     ↓
@@ -192,6 +204,7 @@ LicenseManager.checkLicenseStatus()
 ```
 
 ### 2. **Activation Flow**
+
 ```
 User Input License Key
     ↓
@@ -212,6 +225,7 @@ smartActivateLicense(key)
 ```
 
 ### 3. **Periodic Verification**
+
 ```
 Every 30 seconds (background)
     ↓
@@ -227,6 +241,7 @@ verifyLicense()
 ## 📱 UI/UX Components
 
 ### License Activation Dialog
+
 - Professional modal dengan branding OrSync
 - Device ID display untuk troubleshooting
 - Real-time format validation
@@ -234,11 +249,13 @@ verifyLicense()
 - Advanced info section (collapsible)
 
 ### Limited Mode Indicators
+
 - Popup "Feature Restricted" untuk akses limited
 - Quick link ke aktivasi form
 - Gentle prompts untuk upgrade
 
 ### License Info Display
+
 - License key (masked)
 - Valid until date
 - Activated at timestamp
@@ -270,6 +287,7 @@ verifyLicense()
 ## 🧪 Testing
 
 ### Test Activation Flow
+
 1. Jalankan aplikasi tanpa license
 2. Dialog aktivasi muncul
 3. Masukkan license key valid
@@ -277,6 +295,7 @@ verifyLicense()
 5. Restart untuk memverifikasi persistence
 
 ### Test Limited Mode
+
 1. Disconnect internet saat verifikasi
 2. Aplikasi switch ke LIMITED MODE
 3. Restricted features show popup
@@ -285,6 +304,7 @@ verifyLicense()
 ## 📊 Status & Monitoring
 
 License info tersedia di About tab dalam NavBar:
+
 - License status (Active/Inactive/Expired)
 - Activation date
 - Valid until date
@@ -294,6 +314,7 @@ License info tersedia di About tab dalam NavBar:
 ## 🔄 Integrasi dengan Features Existing
 
 License feature terintegrasi seamlessly dengan:
+
 - ✅ Navigation Bar (About tab)
 - ✅ IPC Handlers (satelit, antena, observer)
 - ✅ Serial Port Management

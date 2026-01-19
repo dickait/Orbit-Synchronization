@@ -3,7 +3,9 @@
 ## 📦 Installation Steps
 
 ### 1. **Dependencies Sudah Terinstall**
+
 Dependencies telah ditambahkan ke `package.json`:
+
 ```bash
 npm install
 # atau
@@ -99,15 +101,15 @@ Insert test data untuk testing:
 
 ```sql
 -- Insert test user
-INSERT INTO users (full_name, user_type, email) VALUES 
+INSERT INTO users (full_name, user_type, email) VALUES
 ('Test User', 'trial', 'test@brin.go.id');
 
 -- Insert test product
-INSERT INTO products (name, description, price) VALUES 
+INSERT INTO products (name, description, price) VALUES
 ('OrSync', 'Orbit Synchronization System', 0.00);
 
 -- Insert test license (valid sampai 1 tahun)
-INSERT INTO licenses (license_key, product_id, user_id, status, valid_until, max_activations) VALUES 
+INSERT INTO licenses (license_key, product_id, user_id, status, valid_until, max_activations) VALUES
 ('TEST-1234-5678-9ABC', 1, 1, 'active', DATE_ADD(NOW(), INTERVAL 1 YEAR), 5);
 ```
 
@@ -116,6 +118,7 @@ INSERT INTO licenses (license_key, product_id, user_id, status, valid_until, max
 ### 5. **Run Application**
 
 #### Development Mode
+
 ```bash
 npm run dev:electron
 # atau
@@ -125,6 +128,7 @@ npm start                  # Electron app
 ```
 
 #### Production Build
+
 ```bash
 npm run build
 ```
@@ -132,18 +136,21 @@ npm run build
 ## ✅ Verification Checklist
 
 ### Database Connection
+
 - [ ] MySQL service running
 - [ ] Database `license_app` exists
 - [ ] User `orsync_admin` dapat login
 - [ ] Tables sudah dibuat
 
 ### Application
+
 - [ ] Dependencies installed (`npm install`)
 - [ ] `.env` file configured
 - [ ] No build errors (`npm run build:react`)
 - [ ] App starts without errors
 
 ### License Feature
+
 - [ ] License dialog muncul on startup (jika belum activated)
 - [ ] Bisa enter license key dengan format validation
 - [ ] Database query berhasil
@@ -157,6 +164,7 @@ npm run build
 **Error**: `ECONNREFUSED localhost:3306`
 
 **Solution**:
+
 1. Pastikan MySQL server running: `mysql -u root -p`
 2. Check DB credentials di `.env`
 3. Verify database & user exist:
@@ -170,6 +178,7 @@ npm run build
 **Error**: `License verification failed`
 
 **Solution**:
+
 1. Check network connectivity (jika online)
 2. Verify license exists di database:
    ```sql
@@ -183,6 +192,7 @@ npm run build
 **Error**: `Hardware fingerprint mismatch`
 
 **Solution**:
+
 1. License sudah activated di device lain
 2. Hardware berubah (disk, motherboard, network)
 3. Deactivate dari device lama dulu
@@ -193,6 +203,7 @@ npm run build
 **Problem**: Aplikasi tetap di limited mode setelah license activated
 
 **Solution**:
+
 1. Restart aplikasi
 2. Check `.env` database config
 3. Manual verify: open DevTools → check console logs
@@ -206,35 +217,32 @@ npm run build
 // Use LicenseManager wrapper (in renderer.jsx)
 <LicenseManager onLicenseVerified={handleLicenseStatus}>
   <App />
-</LicenseManager>
+</LicenseManager>;
 
 // Use in components
 const LicenseActivation = ({ onActivationSuccess, onSkip }) => {
   // activation logic
-}
+};
 
 // Show restricted popup
-<LicenseRestrictedPopup 
-  isVisible={!isLicensed}
-  onClose={handleClose}
-  featureName="Advanced Settings"
-/>
+<LicenseRestrictedPopup isVisible={!isLicensed} onClose={handleClose} featureName="Advanced Settings" />;
 ```
 
 ### Electron IPC API
 
 ```javascript
 // In renderer process
-const fingerprint = await window.electronAPI.getDeviceFingerprint()
-const activated = await window.electronAPI.isLicenseActivated()
-const result = await window.electronAPI.smartActivateLicense(licenseKey)
-const verified = await window.electronAPI.verifyLicense()
-const info = await window.electronAPI.getLicenseInfo()
+const fingerprint = await window.electronAPI.getDeviceFingerprint();
+const activated = await window.electronAPI.isLicenseActivated();
+const result = await window.electronAPI.smartActivateLicense(licenseKey);
+const verified = await window.electronAPI.verifyLicense();
+const info = await window.electronAPI.getLicenseInfo();
 ```
 
 ## 🔄 License Management
 
 ### Activate License
+
 ```
 1. Start app → License dialog
 2. Enter license key (format: XXXX-XXXX-XXXX-XXXX)
@@ -243,13 +251,15 @@ const info = await window.electronAPI.getLicenseInfo()
 ```
 
 ### Deactivate License
+
 ```sql
-UPDATE activations 
+UPDATE activations
 SET is_active = 0, deactivation_reason = 'User deactivated'
 WHERE license_id = 1;
 ```
 
 ### Transfer License
+
 ```
 1. Deactivate dari device lama
 2. Activate di device baru dengan same license key
@@ -257,9 +267,10 @@ WHERE license_id = 1;
 ```
 
 ### Check Activations Count
+
 ```sql
-SELECT COUNT(*) as active_count 
-FROM activations 
+SELECT COUNT(*) as active_count
+FROM activations
 WHERE license_id = 1 AND is_active = 1;
 ```
 
@@ -268,16 +279,18 @@ WHERE license_id = 1 AND is_active = 1;
 ### License Status Dashboard
 
 Log di browser console:
+
 ```javascript
 // Debug info
-console.log("License Status:", await window.electronAPI.verifyLicense())
-console.log("License Info:", await window.electronAPI.getLicenseInfo())
-console.log("Device Fingerprint:", await window.electronAPI.getDeviceFingerprint())
+console.log("License Status:", await window.electronAPI.verifyLicense());
+console.log("License Info:", await window.electronAPI.getLicenseInfo());
+console.log("Device Fingerprint:", await window.electronAPI.getDeviceFingerprint());
 ```
 
 ### Database Queries
 
 Check activation history:
+
 ```sql
 SELECT * FROM activations WHERE license_id = 1 ORDER BY updated_at DESC;
 SELECT * FROM licenses WHERE license_key = 'TEST-1234-5678-9ABC';
@@ -318,6 +331,7 @@ NODE_ENV=production
 ## 📞 Support
 
 Jika ada issue, check:
+
 1. Database connection di `.env`
 2. MySQL tables structure
 3. License key format

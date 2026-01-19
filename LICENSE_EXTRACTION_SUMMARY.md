@@ -7,16 +7,19 @@ Fitur aktivasi lisensi dari branch `license_feature` telah berhasil diekstrak da
 ## 📦 File-File yang Ditambahkan
 
 ### Komponen React
+
 - ✅ `src/components/LicenseActivation.jsx` - Dialog aktivasi lisensi
 - ✅ `src/components/LicenseManager.jsx` - Wrapper untuk manajemen lisensi
 - ✅ `src/components/LicenseRestrictedPopup.jsx` - Popup fitur terbatas
 
 ### Services
+
 - ✅ `src/services/activationService.js` - Core activation logic (1548 lines)
 - ✅ `src/services/ipcHandlers.js` - UPDATED dengan license handlers
 - ✅ `src/utils/errorSanitizer.js` - Error handling utility
 
 ### Configuration & Setup
+
 - ✅ `src/renderer.jsx` - UPDATED: Wrap dengan LicenseManager
 - ✅ `src/App.jsx` - UPDATED: Import LicenseManager
 - ✅ `preload.js` - UPDATED: Expose license API
@@ -24,33 +27,37 @@ Fitur aktivasi lisensi dari branch `license_feature` telah berhasil diekstrak da
 - ✅ `.env.example` - Template konfigurasi database
 
 ### Dokumentasi
+
 - ✅ `LICENSE_INTEGRATION.md` - Dokumentasi lengkap integrasi
 - ✅ `LICENSE_SETUP.md` - Panduan instalasi & setup
 
 ## 🔧 Perubahan Teknis
 
 ### 1. Dependencies Ditambahkan
+
 ```json
 {
-  "mysql2": "^3.15.1",    // MySQL connection
-  "dotenv": "^16.4.5"     // Environment variables
+  "mysql2": "^3.15.1", // MySQL connection
+  "dotenv": "^16.4.5" // Environment variables
 }
 ```
 
 ### 2. IPC Handlers (ipcHandlers.js)
+
 ```javascript
 // License activation handlers ditambahkan:
-- getDeviceFingerprint()
-- isLicenseActivated()
-- verifyLicense()
-- checkLicenseStatus(licenseKey)
-- smartActivateLicense(licenseKey)
-- getLicenseInfo()
-- deactivateLicense()
-- activateLicense(licenseKey)
+-getDeviceFingerprint() -
+  isLicenseActivated() -
+  verifyLicense() -
+  checkLicenseStatus(licenseKey) -
+  smartActivateLicense(licenseKey) -
+  getLicenseInfo() -
+  deactivateLicense() -
+  activateLicense(licenseKey);
 ```
 
 ### 3. Preload API (preload.js)
+
 ```javascript
 window.electronAPI.{
   getDeviceFingerprint,
@@ -65,6 +72,7 @@ window.electronAPI.{
 ```
 
 ### 4. Component Integration (renderer.jsx)
+
 ```jsx
 <LicenseManager>
   <App />
@@ -74,6 +82,7 @@ window.electronAPI.{
 ## 🚀 Build Status
 
 ✅ **Build Successful!**
+
 ```
 ✓ 47 modules transformed.
 dist/index.html                     0.45 kB
@@ -85,6 +94,7 @@ dist/assets/index-B5IKAuqO.js    1,853.37 kB
 ## 🎯 Fitur yang Terintegrasi
 
 ### License Activation Flow
+
 1. **Startup Check** - Verifikasi lisensi saat aplikasi dimulai
 2. **License Dialog** - Muncul jika belum activated
 3. **Hardware Fingerprinting** - Unique device identifier
@@ -94,6 +104,7 @@ dist/assets/index-B5IKAuqO.js    1,853.37 kB
 7. **Limited Mode** - Akses terbatas tanpa lisensi
 
 ### License Management
+
 - Aktivasi dengan license key format: `XXXX-XXXX-XXXX-XXXX`
 - Hardware binding - 1 lisensi = max 5 devices (configurable)
 - Auto-expiry check
@@ -101,6 +112,7 @@ dist/assets/index-B5IKAuqO.js    1,853.37 kB
 - License transfer support
 
 ### Security Features
+
 - Hardware fingerprinting (CPU, disk, network, motherboard)
 - Error message sanitization (hide database info)
 - Local encryption untuk activation data
@@ -109,6 +121,7 @@ dist/assets/index-B5IKAuqO.js    1,853.37 kB
 ## 📝 Konfigurasi yang Diperlukan
 
 ### 1. Environment (.env)
+
 ```env
 DB_HOST=10.35.0.103
 DB_PORT=3306
@@ -119,13 +132,16 @@ NODE_ENV=development
 ```
 
 ### 2. Database Tables
+
 Buat tables: `users`, `products`, `licenses`, `activations`
 (SQL scripts ada di LICENSE_SETUP.md)
 
 ### 3. Test License Key
+
 Insert test license untuk testing:
+
 ```sql
-INSERT INTO licenses (license_key, product_id, user_id, status, valid_until, max_activations) 
+INSERT INTO licenses (license_key, product_id, user_id, status, valid_until, max_activations)
 VALUES ('TEST-1234-5678-9ABC', 1, 1, 'active', DATE_ADD(NOW(), INTERVAL 1 YEAR), 5);
 ```
 
@@ -163,13 +179,13 @@ VALUES ('TEST-1234-5678-9ABC', 1, 1, 'active', DATE_ADD(NOW(), INTERVAL 1 YEAR),
 
 Fitur lisensi terintegrasi dengan:
 
-| Component | Integration |
-|-----------|-------------|
-| **NavBar** | License info di About tab |
-| **IPC Handlers** | 8 license handlers ditambahkan |
-| **Preload API** | License API exposed ke renderer |
-| **Renderer** | Wrapped dengan LicenseManager |
-| **App** | Receives license status via props |
+| Component        | Integration                       |
+| ---------------- | --------------------------------- |
+| **NavBar**       | License info di About tab         |
+| **IPC Handlers** | 8 license handlers ditambahkan    |
+| **Preload API**  | License API exposed ke renderer   |
+| **Renderer**     | Wrapped dengan LicenseManager     |
+| **App**          | Receives license status via props |
 
 ## ✨ Key Improvements dari Branch Original
 
@@ -208,17 +224,18 @@ Root/
 
 ## 📊 File Statistics
 
-| File | Type | Lines | Purpose |
-|------|------|-------|---------|
-| `activationService.js` | Node.js | 1548 | Core activation logic |
-| `LicenseManager.jsx` | React | 350 | License wrapper component |
-| `LicenseActivation.jsx` | React | 380 | Activation dialog |
-| `errorSanitizer.js` | Node.js | 320 | Error handling utility |
-| `ipcHandlers.js` | Updated | +90 | License IPC handlers |
+| File                    | Type    | Lines | Purpose                   |
+| ----------------------- | ------- | ----- | ------------------------- |
+| `activationService.js`  | Node.js | 1548  | Core activation logic     |
+| `LicenseManager.jsx`    | React   | 350   | License wrapper component |
+| `LicenseActivation.jsx` | React   | 380   | Activation dialog         |
+| `errorSanitizer.js`     | Node.js | 320   | Error handling utility    |
+| `ipcHandlers.js`        | Updated | +90   | License IPC handlers      |
 
 ## 🔐 Security Considerations
 
 ✅ **Implemented:**
+
 - Hardware fingerprinting
 - Error message sanitization
 - Local data encryption (via ActivationService)
@@ -226,6 +243,7 @@ Root/
 - Safe logging practices
 
 ⚠️ **To Review:**
+
 - Database SSL/TLS setup
 - API authentication
 - Rate limiting
@@ -255,6 +273,7 @@ Root/
 ## 📞 Support & Questions
 
 Refer to:
+
 - `LICENSE_INTEGRATION.md` - Technical details
 - `LICENSE_SETUP.md` - Installation help
 - `src/services/activationService.js` - Code comments
@@ -279,6 +298,7 @@ Refer to:
 **Status**: ✅ PRODUCTION READY
 
 **Build Output**:
+
 - React build: ✅ Success
 - Bundle size: 1,853.37 kB (gzipped: 448.15 kB)
 - Module count: 47 modules transformed
