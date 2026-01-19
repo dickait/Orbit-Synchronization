@@ -1,14 +1,17 @@
 # License Activation - Database Insert Issue - Analysis & Solution
 
 ## Problem Summary
+
 User melaporkan bahwa database insert tidak berfungsi ketika mengaktifkan lisensi melalui UI, padahal saat testing dengan script debug, insert berfungsi baik.
 
 ## Root Cause Analysis
 
 ### 1. **License Already Activated (Primary Cause)**
+
 Masalah utama yang ditemukan: License yang ditest (`41EF-6EBE-25EA-C752`) sudah di-activate **3 kali** dari device yang sama.
 
 Ketika license sudah diaktifkan pada device dengan hardware fingerprint yang sama, sistem akan mengembalikan status:
+
 ```
 {
   status: "already_active",
@@ -21,7 +24,9 @@ Ketika license sudah diaktifkan pada device dengan hardware fingerprint yang sam
 Dalam hal ini, **INSERT tidak terjadi karena tidak ada activation record baru yang perlu ditambah** - sistem hanya memperbarui status lokal dan mengembalikan data activation yang sudah ada.
 
 ### 2. **Implementation Status**
+
 Kode sudah diimplementasikan dengan baik:
+
 - ✅ IPC handlers dengan enhanced logging
 - ✅ Database connection management
 - ✅ Error handling dan sanitization
@@ -29,12 +34,15 @@ Kode sudah diimplementasikan dengan baik:
 - ✅ Hardware info gathering
 
 ### 3. **Flow Verification**
+
 Database insert **HANYA** terjadi ketika:
+
 1. License belum pernah diaktifkan pada device ini
 2. License status = "inactive" atau "active" (dan belum diaktifkan pada device ini)
 3. Hardware ID belum ada di tabel `activations` untuk license tersebut
 
 Jika sudah ada, sistem akan:
+
 - Return status `ALREADY_ACTIVATED`
 - Memperbarui `updated_at` timestamp
 - Tidak membuat activation record baru
@@ -42,10 +50,11 @@ Jika sudah ada, sistem akan:
 ## Solution
 
 ### Option 1: Test Dengan License Baru yang Belum Diaktifkan (Recommended)
+
 Gunakan license berbeda yang masih memiliki slot aktivasi tersedia:
 
 ```sql
-SELECT 
+SELECT
   l.id,
   l.license_key,
   l.status,
@@ -61,11 +70,12 @@ LIMIT 5;
 ```
 
 ### Option 2: Reset Activation Untuk Testing
+
 Jika ingin test ulang dengan license yang sama:
 
 ```sql
 -- Deactivate the activation record
-UPDATE activations SET is_active = 0 
+UPDATE activations SET is_active = 0
 WHERE license_id = '9266c14d-a348-11f0-a218-20040fe9374c'
 AND hardware_id = 0x...; -- Use actual hardware_id
 
@@ -74,6 +84,7 @@ AND hardware_id = 0x...; -- Use actual hardware_id
 ```
 
 ### Option 3: Test Dari Device Berbeda
+
 Karena sistem menggunakan hardware fingerprint untuk binding, coba activate dari device/VM berbeda.
 
 ## Enhanced Logging Added
@@ -97,29 +108,34 @@ Stack trace: <full stack>
 ## Verification Steps
 
 ### 1. Check License Status
+
 Jalankan aplikasi dan lihat console (Dev Tools):
+
 - Buka Dev Tools (F12 ketika aplikasi running)
 - Filter log untuk melihat status aktivasi
 - Cari pattern `📱 IPC:` untuk melihat semua IPC calls
 
 ### 2. Verify Database Insert
+
 ```sql
 -- Check aktivasi untuk license tertentu
 SELECT COUNT(*) as total_activations,
        SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active_count
-FROM activations 
+FROM activations
 WHERE license_id = '9266c14d-a348-11f0-a218-20040fe9374c';
 
 -- Lihat detail record
-SELECT id, hardware_id, motherboard_serial, mac_address, 
+SELECT id, hardware_id, motherboard_serial, mac_address,
        local_ip, public_ip, is_active, created_at, updated_at
-FROM activations 
+FROM activations
 WHERE license_id = '9266c14d-a348-11f0-a218-20040fe9374c'
 ORDER BY created_at DESC;
 ```
 
 ### 3. Monitor Hardware Fingerprint
+
 Untuk memastikan hardware fingerprint konsisten:
+
 ```javascript
 // Di console aplikasi
 const fingerprint = await window.electronAPI.getDeviceFingerprint();
@@ -143,5 +159,5 @@ Issue bukan pada kode, tetapi pada data testing yang sudah activated sebelumnya.
 
 ---
 
-*Updated: January 19, 2026*
-*License Activation System v1.0.0*
+_Updated: January 19, 2026_
+_License Activation System v1.0.0_
