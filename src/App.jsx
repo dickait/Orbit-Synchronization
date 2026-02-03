@@ -71,6 +71,10 @@ function App() {
   const azimuthOffsetRef = useRef(0);
   const nextPassRef = useRef(null);
 
+  // Refs for day-based tracking and TLE update
+  const lastDateRef = useRef(null); // Track last date to detect day change
+  const lastTLEDateRef = useRef(null); // Track last date of TLE update (separate from time)
+
   // Tambahkan state untuk toggle tab
   const [showTabs, setShowTabs] = useState(false);
 
@@ -778,17 +782,18 @@ function App() {
       fetchSatellitePassesForObserver();
     }
 
-    if (!isInRange && isConnected && trackingMode === "auto") {
+    // Park antenna only when there's NO next pass in the future, not just when isInRange is false
+    if (!nextPass && isConnected && trackingMode === "auto") {
       window.electronAPI
         .sendCommand("AZ0EL0")
         .then(() => {
-          console.log("📡 Antenna parked at AZ: 0 EL: 0");
+          console.log("📡 Antenna parked at AZ: 0 EL: 0 (no future passes)");
         })
         .catch((error) => {
           setErrorMessage(`⚠️ Error parking antenna: ${error.message}`);
         });
     }
-  }, [selectedSatellite, selectedObserver, isInRange, trackingMode]);
+  }, [selectedSatellite, selectedObserver, nextPass, isConnected, trackingMode]);
 
   useEffect(() => {
     if (!passes || passes.length === 0) {
@@ -871,9 +876,27 @@ function App() {
     const updateSatellitePosition = () => {
       const now = new Date();
       const currentTime = Date.now();
+      const todayDateStr = now.toISOString().split("T")[0]; // Format: YYYY-MM-DD
 
       // Update current time display
       setCurrentTime(formatUTC(now));
+
+      // Detect day change and reset tracking state
+      if (lastDateRef.current && lastDateRef.current !== todayDateStr) {
+        console.log(`🔄 Day changed from ${lastDateRef.current} to ${todayDateStr}. Resetting tracking state...`);
+        // Reset azimuth wrap-around logic for new day
+        previousAzimuthRef.current = null;
+        azimuthOffsetRef.current = 0;
+        // Reset pass tracking counters
+        passCountRef.current = 0;
+        inRangeCountRef.current = 0;
+        losCountRef.current = 0;
+        preLosCountRef.current = 0;
+        // Re-fetch passes for new day
+        console.log("📡 Re-fetching satellite passes for new day...");
+        fetchSatellitePassesForObserver();
+      }
+      lastDateRef.current = todayDateStr;
 
       // Update satellite position jika sudah lewat updateInterval
       if (currentTime - lastUpdateTime >= updateInterval) {
@@ -887,21 +910,13 @@ function App() {
           updateOrbitPath();
         }
 
-        // Check for 00:00:00 UTC to update TLE
-        const utcHours = now.getUTCHours();
-        const utcMinutes = now.getUTCMinutes();
-        const utcSeconds = now.getUTCSeconds();
-        const isMidnightUTC = utcHours === 0 && utcMinutes === 0 && utcSeconds < 1; // 1-second tolerance
-        const oneDayInMs = 24 * 60 * 60 * 1000;
-        const lastUpdate = lastTLEUpdateRef.current ? new Date(lastTLEUpdateRef.current) : null;
-        const isDayPassed = !lastUpdate || now - lastUpdate >= oneDayInMs;
-
-        if (isMidnightUTC && isDayPassed && selectedTLESource && !isUpdatingTLE) {
+        // Check for day change to update TLE (more robust than checking midnight UTC time)
+        if (lastTLEDateRef.current !== todayDateStr && selectedTLESource && !isUpdatingTLE) {
           isUpdatingTLE = true;
-          console.log("🕛 Auto-updating TLE at 00:00:00 UTC");
+          console.log(`🕛 Auto-updating TLE for new day (${todayDateStr})`);
           handleUpdateTLE()
             .then(() => {
-              lastTLEUpdateRef.current = now.toISOString();
+              lastTLEDateRef.current = todayDateStr;
               setNotification("TLE auto-updated successfully!");
               setTimeout(() => setNotification(null), 3000);
             })
