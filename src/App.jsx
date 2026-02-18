@@ -864,16 +864,15 @@ function App() {
     }
   }, [trackingMode, preparedPass, isConnected, preparedAzimuth, preparedElevation]);
 
-  // useEffect untuk memantau posisi satelit dan memperbarui orbit path menggunakan requestAnimationFrame
+  // useEffect untuk memantau posisi satelit dan memperbarui orbit path menggunakan setInterval
+  // PENTING: Menggunakan setInterval agar tracking tetap berjalan saat window tidak visible
+  // (misalnya saat RDP disconnect). requestAnimationFrame akan berhenti saat window hidden.
   useEffect(() => {
     let isUpdatingTLE = false; // Prevent overlapping TLE updates
-    let animationId = null;
-    let lastUpdateTime = Date.now();
-    const updateInterval = 1000; // Update setiap 1 detik
+    let intervalId = null;
 
     const updateSatellitePosition = () => {
       const now = new Date();
-      const currentTime = Date.now();
       const todayDateStr = now.toISOString().split("T")[0]; // Format: YYYY-MM-DD
 
       // Update current time display
@@ -896,50 +895,42 @@ function App() {
       }
       lastDateRef.current = todayDateStr;
 
-      // Update satellite position jika sudah lewat updateInterval
-      if (currentTime - lastUpdateTime >= updateInterval) {
-        lastUpdateTime = currentTime;
+      fetchSatellitePositionForObserver();
 
-        fetchSatellitePositionForObserver();
-
-        // Periksa apakah orbit path perlu diperbarui
-        if (checkOrbitPathCompletion()) {
-          console.log("Satellite has passed the last orbit point. Refreshing orbit path...");
-          updateOrbitPath();
-        }
-
-        // Check for day change to update TLE (more robust than checking midnight UTC time)
-        if (lastTLEDateRef.current !== todayDateStr && selectedTLESource && !isUpdatingTLE) {
-          isUpdatingTLE = true;
-          console.log(`🕛 Auto-updating TLE for new day (${todayDateStr})`);
-          handleUpdateTLE()
-            .then(() => {
-              lastTLEDateRef.current = todayDateStr;
-              setNotification("TLE auto-updated successfully!");
-              setTimeout(() => setNotification(null), 3000);
-            })
-            .catch((error) => {
-              console.error("Error during auto TLE update:", error);
-              setNotification(`Failed to auto-update TLE: ${error.message}`);
-              setTimeout(() => setNotification(null), 3000);
-            })
-            .finally(() => {
-              isUpdatingTLE = false;
-            });
-        }
-
-        if (isConnected) {
-          if (trackingMode === "auto" && isInRange) {
-            sendCommandAuto();
-          }
-          window.electronAPI.sendCommand("C2").catch((error) => {
-            setErrorMessage(`⚠️ Error requesting actual data: ${error.message}`);
-          });
-        }
+      // Periksa apakah orbit path perlu diperbarui
+      if (checkOrbitPathCompletion()) {
+        console.log("Satellite has passed the last orbit point. Refreshing orbit path...");
+        updateOrbitPath();
       }
 
-      // Request next frame
-      animationId = requestAnimationFrame(updateSatellitePosition);
+      // Check for day change to update TLE (more robust than checking midnight UTC time)
+      if (lastTLEDateRef.current !== todayDateStr && selectedTLESource && !isUpdatingTLE) {
+        isUpdatingTLE = true;
+        console.log(`🕛 Auto-updating TLE for new day (${todayDateStr})`);
+        handleUpdateTLE()
+          .then(() => {
+            lastTLEDateRef.current = todayDateStr;
+            setNotification("TLE auto-updated successfully!");
+            setTimeout(() => setNotification(null), 3000);
+          })
+          .catch((error) => {
+            console.error("Error during auto TLE update:", error);
+            setNotification(`Failed to auto-update TLE: ${error.message}`);
+            setTimeout(() => setNotification(null), 3000);
+          })
+          .finally(() => {
+            isUpdatingTLE = false;
+          });
+      }
+
+      if (isConnected) {
+        if (trackingMode === "auto" && isInRange) {
+          sendCommandAuto();
+        }
+        window.electronAPI.sendCommand("C2").catch((error) => {
+          setErrorMessage(`⚠️ Error requesting actual data: ${error.message}`);
+        });
+      }
     };
 
     const handleSerialData = (data) => {
@@ -956,12 +947,13 @@ function App() {
       window.electronAPI.onSerialData(handleSerialData);
     }
 
-    // Start animation loop
+    // Run immediately on mount, then every 1 second
     updateSatellitePosition();
+    intervalId = setInterval(updateSatellitePosition, 1000);
 
     return () => {
-      if (animationId) {
-        cancelAnimationFrame(animationId);
+      if (intervalId) {
+        clearInterval(intervalId);
       }
       if (isConnected) {
         window.electronAPI.removeSerialDataListener();
