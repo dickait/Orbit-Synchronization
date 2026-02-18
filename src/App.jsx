@@ -764,36 +764,34 @@ function App() {
   useEffect(() => {
     if (!isInRange) {
       console.log("🚫 Satellite is out of range. Resetting tracking.");
-      if (!nextPass) {
-        setPreparedPass(false);
-        setPreparedAzimuth(0);
-        setPreparedElevation(0);
-      }
+      setPreparedPass(false);
+      setPreparedAzimuth(0);
+      setPreparedElevation(0);
       // Reset wrap-around logic
       previousAzimuthRef.current = null;
       azimuthOffsetRef.current = 0;
+
+      // Park antenna at AZ0 EL0 when satellite goes out of range (LOS)
+      if (isConnected && trackingMode === "auto") {
+        window.electronAPI
+          .sendCommand("AZ0EL0")
+          .then(() => {
+            console.log("📡 Antenna parked at AZ: 0 EL: 0 (satellite LOS)");
+          })
+          .catch((error) => {
+            setErrorMessage(`⚠️ Error parking antenna: ${error.message}`);
+          });
+      }
     } else {
       console.log("✅ Satellite is in range.");
     }
-  }, [isInRange, nextPass]);
+  }, [isInRange, isConnected, trackingMode]);
 
   useEffect(() => {
     if (!isInRange || selectedSatellite || selectedObserver) {
       fetchSatellitePassesForObserver();
     }
-
-    // Park antenna only when there's NO next pass in the future, not just when isInRange is false
-    if (!nextPass && isConnected && trackingMode === "auto") {
-      window.electronAPI
-        .sendCommand("AZ0EL0")
-        .then(() => {
-          console.log("📡 Antenna parked at AZ: 0 EL: 0 (no future passes)");
-        })
-        .catch((error) => {
-          setErrorMessage(`⚠️ Error parking antenna: ${error.message}`);
-        });
-    }
-  }, [selectedSatellite, selectedObserver, nextPass, isConnected, trackingMode]);
+  }, [selectedSatellite, selectedObserver, isInRange]);
 
   useEffect(() => {
     if (!passes || passes.length === 0) {
